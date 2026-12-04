@@ -43,6 +43,40 @@ proc da::tk::palette_key {} {
     return [expr {[da::ui::host_os] eq "macos" ? "⌘K" : "Ctrl K"}]
 }
 
+# da::tk::search_text long
+#
+# Returns the text of the palette button: the long text, or a short one
+# for a narrow window.
+proc da::tk::search_text {long} {
+    set pk [palette_key]
+    if {$long} { return "Jump to a process, view, group, or command…        $pk" }
+    return "Search…    $pk"
+}
+
+# da::tk::fit_bar
+#
+# Gives the palette button the short text when the toolbar is too narrow
+# for the line of the host and the long text, so the line of the host
+# shows whole (da#57).
+proc da::tk::fit_bar {} {
+    set b .app.bar.search
+    set long [expr {[$b cget -text] eq [search_text 1]}]
+    set need 32
+    foreach c [winfo children .app.bar] {
+        if {[string match *.g? $c]} continue
+        incr need [expr {[winfo reqwidth $c] + 12}]
+    }
+    # The need with the long text.
+    if {!$long} {
+        $b configure -text [search_text 1]
+        incr need [expr {[winfo reqwidth $b]}]
+        $b configure -text [search_text 0]
+        incr need [expr {-[winfo reqwidth $b]}]
+    }
+    set want [expr {$need <= [winfo width .app.bar]}]
+    if {$want != $long} { $b configure -text [search_text $want] }
+}
+
 # da::tk::L path classes text ?option value ...?
 #
 # Makes a label with classes, anchored at the west.
@@ -127,7 +161,7 @@ proc da::tk::build_window {} {
     L .app.bar.status {pill live} "● Live"
     w frame .app.bar.g1 grow
     set pk [palette_key]
-    w button .app.bar.search search -text "Jump to a process, view, group, or command…        $pk" \
+    w button .app.bar.search search -text [search_text 1] \
         -command {da::tk::palette::open} -anchor w
     w frame .app.bar.g2 grow
     w button .app.bar.pause icon -text "‖  Pause" -command {da::ui::intent pause}
@@ -136,6 +170,7 @@ proc da::tk::build_window {} {
     ztk::tooltip .app.bar.search "The palette: a fuzzy find over processes, views, groups, and commands ($pk)."
     ztk::tooltip .app.bar.pause "Pause the view. The sampler runs on and the samples go into the ring (P)."
 
+    bind .app.bar <Configure> da::tk::fit_bar
     da::tk::tiles::build .app.sum
 
     # The body.
@@ -228,6 +263,8 @@ proc da::tk::render_toolbar {bar state theme} {
     }
     .app.bar.theme configure -text [dict get {auto Auto light Light dark Dark} $theme]
     ztk::tooltip .app.bar.theme "Theme: [dict get {auto Auto light Light dark Dark} $theme]. Click or press T for the next one (Auto follows the system)."
+    update idletasks
+    fit_bar
 }
 
 # da::tk::stats path stats

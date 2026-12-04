@@ -22,12 +22,23 @@ proc da::tk::views::overview::build {path} {
         set l [da::tk::L $path.list.h.$c "" $t -width $w -anchor $a]
         if {$w == 0} { $l configure -width 0; ztk::class $l add grow }
     }
+    bind $path.list <Configure> da::ui::redraw
     da::tk::w frame $path.cards cards
     foreach {id title} {cpu "CPU AND MEMORY, LAST 60 SAMPLES" io "NETWORK AND DISKS, LAST 60 SAMPLES"} {
         set c [da::tk::w frame $path.cards.$id card]
         da::tk::L $c.t section $title
         da::tk::w canvas $c.c spark -height 96 -width 300 -highlightthickness 0 -borderwidth 0
     }
+}
+
+# The count of rows that fit in the list, up to 10, so that the list
+# shows no half row (da#57).
+proc da::tk::views::overview::Fit {path} {
+    set h [winfo height $path.list]
+    if {$h <= 1} { return 10 }
+    set rh [expr {[winfo exists $path.list.r0] ? [winfo reqheight $path.list.r0] : 26}]
+    set room [expr {$h - [winfo reqheight $path.list.h] - 8}]
+    return [expr {max(1, min(10, $room / max(1, $rh)))}]
 }
 
 # Makes one row of the list of top processes.
@@ -44,7 +55,7 @@ proc da::tk::views::overview::Row {r} {
 proc da::tk::views::overview::render {path ctx} {
     set r [dict get $ctx record]
     set rates [dict get $ctx rates]
-    set top [da::model::overview::top $r $rates 10]
+    set top [lrange [da::model::overview::top $r $rates 10] 0 [Fit $path]-1]
     set rows [da::tk::pool $path.list r [llength $top] da::tk::views::overview::Row]
     set sel [da::model::session::selected [dict get $ctx session] overview]
     foreach w $rows row $top {

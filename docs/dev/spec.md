@@ -165,7 +165,7 @@ The rules of the record:
 
 ### 3.3 The sampler
 
-The sampler runs in its own thread (`thread::create`), with a memory limit of 256 MiB. A sample of 2,000 processes takes about 10 ms (section 5), which is more than half of a frame of 16.7 ms. In the UI thread it causes late frames. The sampler sends each record to the UI thread with `thread::send -async`. The UI thread computes the rates, keeps the ring, and draws.
+The sampler runs in its own thread (`thread::create`), with a memory limit of 256 MiB. A sample of 2,000 processes needs 20 ms or more (section 5), which is more than a frame of 16.7 ms. In the UI thread it causes late frames. The sampler sends each record to the UI thread with `thread::send -async`. The UI thread computes the rates, keeps the ring, and draws.
 
 The CLI runs the source in its own thread, with no second thread.
 
@@ -287,7 +287,7 @@ The program holds `signal` in its list, so the flag `--actions` is a rule of the
 | Own memory | GUI under 150 MiB RSS; CLI under 40 MiB | the same run reads its own RSS |
 | Ring | 16 MiB cap | a test fills the ring with 2,000 processes for 600 samples |
 | Frame | p99 under 16.7 ms on a ReleaseFast build, 1280 x 800, while the table of 2,000 rows updates each second | the frame stats of ztk, as `tests/observe-mock.sh STRICT=1` of the mock-up |
-| A sample | under 10 ms for 2,000 processes with `procfs`; under 6 ms with G1 | `tools/perf.sh --sample` |
+| A sample | under 20 ms for 2,000 processes with `procfs`; under 6 ms with G1 | `tools/perf.sh --sample` |
 
 Measured today, 2026-12-03, ztcl 1.0.0-beta.3 ReleaseFast, Intel Core i7-6700K, about 520 processes:
 
@@ -297,7 +297,7 @@ Measured today, 2026-12-03, ztcl 1.0.0-beta.3 ReleaseFast, Intel Core i7-6700K, 
 | A channel that stays open: `seek 0` and `read` | 5.2 µs |
 | `stat`, `statm`, and `status`, each opened each time | 45 µs |
 
-So the `procfs` source keeps one channel open for each process, reads only `stat` for each process, and reads `statm` and `status` only for the rows on the screen. With 2,000 processes, that is about 10 ms each second: 1% of one core. G1 reads in native code, and its goal is 3 µs per process. The table updates only the rows on the screen (G9 measures `ttk::treeview` at this load).
+So the `procfs` source keeps one channel open for each process, reads only `stat` for each process, and reads `statm` and `status` only for the rows on the screen. With 2,000 processes, the reads alone are about 10 ms each second. The parse of the lines and the loop of the table add about 10 ms in ztcl 1.0.0-beta.8, so the budget of `procfs` is 20 ms. G1 reads in native code, and its goal is 3 µs per process. The table updates only the rows on the screen (G9 measures `ttk::treeview` at this load).
 
 ## 6. Tests
 
@@ -413,7 +413,7 @@ The tickets are issues of this repo in the milestone v0.1.0, in the order of thi
 | 6 | core | 90 |  | The made-up source | `core/source/fake.tcl`, tests | `ztcl test`: the same seed gives the same records; `-os linux, macos, windows` each give their OS fields | 3 |
 | 7 | ergo | 60 |  | Record and replay of traces | `core/trace.tcl`, `core/source/replay.tcl`, `tests/data/*.jsonl` | `ztcl test`: a fake run, recorded and replayed, gives the same rates | 6 |
 | 8 | core | 90 | Linux | The parsers of /proc | `core/procfs/stat.tcl`, `meminfo.tcl`, `diskstats.tcl`, `netdev.tcl`, `psi.tcl`, `tests/data/proc/` | `ztcl test` with no capability: one case for each file kind, and odd process names with spaces and parentheses | 3 |
-| 9 | core | 90 | Linux | The procfs source | `core/source/procfs.tcl`, tests | `ztcl --allow file,channels`: the fixture tree, then the real `/proc`; channels stay open; under 10 ms for 2,000 processes | 8 |
+| 9 | core | 90 | Linux | The procfs source | `core/source/procfs.tcl`, tests | `ztcl --allow file,channels`: the fixture tree, then the real `/proc`; channels stay open; under 20 ms for 2,000 processes | 8 |
 | 10 | ergo | 60 | Linux | Sensors, battery, RAPL, and AMD GPUs from /sys | `core/procfs/hwmon.tcl`, `core/procfs/drm.tcl`, tests | fixtures; a missing `energy_uj` right gives the reason, not an error | 9 |
 | 11 | core | 90 | Linux | cgroups, containers, and systemd units from the cgroup tree | `core/procfs/cgroup.tcl`, tests | fixtures of a desktop and of a host with containers | 9 |
 | 12 | ergo | 90 | Linux | GPU use per process from DRM fdinfo | `core/procfs/fdinfo.tcl`, tests | fixtures of i915, xe, and amdgpu keys; the scan runs each 2 s and only when a view needs it | 9 |

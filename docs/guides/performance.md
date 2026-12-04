@@ -9,7 +9,7 @@ A system monitor runs all day, so its own cost is part of its numbers. This page
 | Own CPU | Under 1% of one core, the median over 60 s, at an interval of 1 s, with 2,000 processes. | `tools/perf.sh` starts 2,000 `sleep` processes, runs the app headless for 60 s, and reads the CPU time of its own row. CI on Linux checks under 2%, because a runner of CI is noisy, and gives a warning when the CPU is over: a result over the budget does not fail CI. The 1% check runs by hand at each release. |
 | Own memory | GUI under 150 MiB RSS. CLI under 40 MiB. | The same run reads its own RSS. |
 | Ring | A cap of 16 MiB. | A test fills the ring with 2,000 processes for 600 samples. |
-| Frame | p99 under 16.7 ms on a ReleaseFast build, at 1280 x 800, while the table of 2,000 rows updates each second. | The frame stats of ztk. |
+| Frame | p99 under 16.7 ms on a ReleaseFast build, at 1280 x 800, while the table of 2,000 rows updates each second. | `tools/perf.sh` runs the GUI headless on the processes view for 600 frames with `ZTK_FRAME_STATS=1`, and reads the frame line of ztk. The clock of the headless backend runs faster than the wall clock, so the table updates more often than in a window. |
 | A sample | Under 10 ms for 2,000 processes with `procfs`. Under 6 ms with G1. | `tools/perf.sh --sample` |
 
 ## Measured
@@ -21,6 +21,7 @@ The sample of the `procfs` source, on a Linux VM with 4 vCPUs (an Intel Xeon at 
 | Median time of one sample | 1 to 2 ms | 38 to 41 ms | 10 ms |
 | Own CPU of the GUI, at an interval of 1 s | | 6 to 7% | 1% |
 | RSS of the GUI | | 130 to 176 MiB | 150 MiB |
+| Frame time of the GUI, headless, with ztk 1.0.0-beta.8 | | p50 1.4 ms, p99 3.4 to 3.7 ms | p99 16.7 ms |
 
 On a desktop with an Intel i7-6700K (4 cores, 8 threads) and 47 GiB of memory, with ztcl 1.0.0-beta.8 and 2,452 processes, `tools/perf.sh` measured:
 
@@ -30,7 +31,7 @@ On a desktop with an Intel i7-6700K (4 cores, 8 threads) and 47 GiB of memory, w
 | Own CPU, at an interval of 1 s | 10.3% | | 1% |
 | RSS | 383 MiB | | 150 MiB |
 
-The app does not meet the budget yet on either machine. `tools/perf.sh` measures the numbers. Most of the memory is the values of ztcl: a value costs about 105 bytes, and the `procfs` source alone holds 100 to 120 MiB at 2,000 processes. The ring adds about 50 MiB, more than the cap of 16 MiB, because the cap counts the bytes of the text and a value costs more.
+The frames meet the budget. The sample, the CPU, and the memory do not meet it yet on either machine. `tools/perf.sh` measures the numbers. Most of the memory is the values of ztcl: a value costs about 105 bytes, and the `procfs` source alone holds 100 to 120 MiB at 2,000 processes. The ring adds about 50 MiB, more than the cap of 16 MiB, because the cap counts the bytes of the text and a value costs more.
 
 The `procfs` source keeps the cost down in three ways:
 

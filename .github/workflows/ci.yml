@@ -135,7 +135,7 @@ jobs:
           status=0
           tools/perf.sh || status=$?
           if [ "$status" -eq 3 ]; then
-            echo "::warning title=Performance::The own CPU is over the budget: see the output of tools/perf.sh."
+            echo "::warning title=Performance::The own CPU or the frame p99 is over the budget: see the output of tools/perf.sh."
           elif [ "$status" -ne 0 ]; then
             exit "$status"
           fi

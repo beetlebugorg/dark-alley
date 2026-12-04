@@ -49,6 +49,9 @@ if [ "${1:-}" != "--no-tk" ] && command -v ztk >/dev/null 2>&1; then
         out=$(ztk --headless --exit-after-frames 2000 main.tcl $args --freeze 8 --test tests/tk/run.tcl 2>&1) || tkfail=1
         echo "$out" | grep -v "^ok " || true
         echo "$out" | grep -q "^FAIL" && tkfail=1
+        # A script error stops the run with no FAIL line, so a run with
+        # no count line fails too.
+        echo "$out" | grep -q "^tk: [0-9]* passed, 0 failed" || tkfail=1
     done
     [ "$tkfail" -eq 0 ] || exit 1
 fi

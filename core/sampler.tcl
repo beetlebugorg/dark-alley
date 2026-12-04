@@ -60,6 +60,16 @@ proc da::sampler::interval_ok {ms} {
     expr {[string is entier -strict $ms] && $ms >= 250 && $ms <= 60000}
 }
 
+# 1 when ztcl::sysinfo exists and its backend reads this OS, else 0. A
+# ztcl with no backend for the OS gives a sample with `os` and a reason
+# for each other part, so the probe asks for the CPU and checks that the
+# sample has it. On Linux with no backend, auto then picks procfs.
+proc da::sampler::sysinfo_reads {} {
+    if {![llength [info commands ::ztcl::sysinfo::sample]]} { return 0 }
+    if {[catch {::ztcl::sysinfo::sample -parts cpu} s]} { return 0 }
+    return [dict exists $s cpu]
+}
+
 # da::sampler::resolve spec ?os? ?have_proc?
 #
 # Returns {NAMESPACE OPTIONS} of a source spec: auto, procfs, sysinfo,
@@ -69,7 +79,7 @@ proc da::sampler::interval_ok {ms} {
 proc da::sampler::resolve {spec {os linux} {have_proc 0}} {
     switch -glob -- $spec {
         auto {
-            if {[llength [info commands ::ztcl::sysinfo::*]]} {
+            if {[sysinfo_reads]} {
                 return [list da::source::sysinfo {}]
             }
             if {$os eq "linux" && $have_proc} {

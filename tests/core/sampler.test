@@ -26,6 +26,23 @@ test sampler-1.4 {resolve replay:FILE} -body {
 test sampler-1.5 {an unknown source is an error} -body {
     catch {da::sampler::resolve gopher linux 1}
 } -result 1
+test sampler-1.6 {auto skips a sysinfo with no backend for the OS} -setup {
+    # A stand-in for a ztcl with no backend: os and a reason, no cpu.
+    namespace eval ::ztcl::sysinfo {}
+    proc ::ztcl::sysinfo::sample {args} { dict create os linux missing {cpu "none yet: ztcl#1413"} }
+} -body {
+    lindex [da::sampler::resolve auto linux 1] 0
+} -cleanup {
+    rename ::ztcl::sysinfo::sample {}
+} -result da::source::procfs
+test sampler-1.7 {auto picks a sysinfo that reads the CPU} -setup {
+    namespace eval ::ztcl::sysinfo {}
+    proc ::ztcl::sysinfo::sample {args} { dict create os macos cpu {total {}} missing {} }
+} -body {
+    lindex [da::sampler::resolve auto macos 0] 0
+} -cleanup {
+    rename ::ztcl::sysinfo::sample {}
+} -result da::source::sysinfo
 test sampler-2.1 {the interval is from 250 ms to 60,000 ms} -body {
     lmap ms {100 250 1000 60000 60001 abc} { da::sampler::interval_ok $ms }
 } -result {0 1 1 1 0 0}

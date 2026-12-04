@@ -132,7 +132,7 @@ The sources in version 1:
 | `procfs` | `core/source/procfs.tcl` | Linux, today, with `file` and `channels`. |
 | `sysinfo` | `core/source/sysinfo.tcl` | each OS, when G1 to G3 ship. It replaces `procfs` on Linux by default. |
 
-`--source auto` picks `sysinfo` when the command exists, else `procfs` on Linux, else it stops with a message that names the gap.
+`--source auto` picks `sysinfo` when the command exists and its backend reads the CPU of this OS, else `procfs` on Linux, else it stops with a message that names the gap.
 
 ### 3.2 The record
 

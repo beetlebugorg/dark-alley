@@ -388,6 +388,15 @@ Flight Manual with the style `beetlebug` and `site.fm`, as ztk-cards.
 | G8 | ztcl#1420 | `ztcl::tui`: a table widget with columns, sort, a selection, and scroll | closed task |
 | G9 | ztk#925 | `ttk::treeview`: a benchmark of 2,000 rows that change each second, and a budget | closed task |
 
+Bugs found during the build of the app. Each one has a workaround, so none blocks the app:
+
+| Issue | Bug | Workaround |
+|---|---|---|
+| ztcl#1448 (beta.10) | `dict get` on a shared list converts the list to a dict at each call. | `core/rates.tcl` returns a real dict. |
+| ztk#752 | `photo data` and `photo write` fail, with the same fault as `photo copy`. | `tools/icon.tcl` saves the PNG of `ztk::snapshot`. |
+| ztk#938 (beta.10) | A button keeps the colors of the old theme after a theme switch. | `tools/shots.tcl` starts each theme in its own run. |
+| ztk#760 | The release of 1.0.0-beta.8 has no `ztk.wasm` for `ztk bundle --target wasm`. | `docs.yml` skips the web build with a notice. |
+
 Existing issues that the app needs, with a comment: ztk#627 (the chart widget), ztcl#1374 (the terminal backend of `ztcl::tui`), ztcl#1384 (a per-user folder for the settings), ztcl#1127 (a script asks for its capabilities), ztcl#345 (`tcl::process`, near G6).
 
 ## 12. Tickets

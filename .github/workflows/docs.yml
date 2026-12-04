@@ -84,7 +84,7 @@ jobs:
           cp build/shots/*.png docs/images/
 
       # The app in the page of docs/try.md: the web build of ztk with the
-      # fake source. The release of ztk 1.0.0-beta.8 has no ztk.wasm, so
+      # fake source. The release of ztk 1.0.0-beta.8 has no ztk.wasm (ztk#760), so
       # the step skips with a notice until a release has one.
       - name: Web build
         run: |

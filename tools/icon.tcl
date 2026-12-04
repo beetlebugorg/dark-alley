@@ -8,6 +8,9 @@
 # the paper color of the light theme, because the doorway of the mark is
 # a hole that shows the background. The PNG is not in git.
 #
+# The PNG comes from ztk::snapshot of a window, because `photo data` and
+# `photo write` fail in ztk 1.0.0-beta.8 (ztk#752).
+#
 #   ztk --headless --scale 1 --exit-after-frames 2 tools/icon.tcl [SIZE]
 #
 # SIZE is the side in pixels, 1024 by default. Another size writes

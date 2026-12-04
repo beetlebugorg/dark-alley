@@ -194,7 +194,7 @@ proc da::rates::Procs {before now dt} {
         if {![info exists seen($key)]} { lappend gone $key }
     }
     # ztcl 1.0.0-beta.8 converts a list that is used as a dict again at
-    # each `dict get`, when the list is shared. A real dict is converted
+    # each `dict get`, when the list is shared (ztcl#1448). A real dict is converted
     # once: with 2,000 processes, 2,000 lookups take 2 ms, and 380 ms
     # on the list.
     return [list [dict create {*}$pairs] $new $gone]

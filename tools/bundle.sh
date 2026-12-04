@@ -22,7 +22,7 @@
 # build/web/dark-alley.wasm and build/web/fonts/, the GUI of docs/try.md
 # with the fake source of web.tcl. It needs the ztk.wasm of `zig build
 # wasm` of ztk: the path in ZTK_WASM, or web/ztk.wasm next to the ztk
-# program. The release of ztk 1.0.0-beta.8 has no ztk.wasm. The GUI has
+# program. The release of ztk 1.0.0-beta.8 has no ztk.wasm (ztk#760). The GUI has
 # the capabilities of ztcl.project.
 set -eu
 cd "$(dirname "$0")/.."

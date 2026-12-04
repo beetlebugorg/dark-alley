@@ -16,8 +16,8 @@
 #   done
 #
 # Each run starts in its theme. In ztk 1.0.0-beta.8 a button keeps the
-# colors of the theme it was made in, so a switch of the theme in one run
-# gives buttons of the wrong colors.
+# colors of the theme it was made in (ztk#938), so a switch of the theme
+# in one run gives buttons of the wrong colors.
 #
 # The pictures go to build/shots/OS-VIEW-THEME.png, and three more show
 # the detail pane, the palette, and the state lost. They stay out of git.

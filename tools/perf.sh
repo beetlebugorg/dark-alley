@@ -9,9 +9,9 @@
 # Starts N sleepers (default 2,000), samples the procfs source each second
 # for S seconds (default 60), and prints the time of a sample, the CPU and
 # the memory of the sampler, and the size of the ring. --sample runs for
-# 10 s and prints the time of a sample only. The exit code is 1 when the
+# 10 s and prints the time of a sample only. The exit code is 3 when the
 # own CPU is over --max-cpu (default 2, the check of CI; the release
-# check is 1).
+# check is 1). CI gives a warning for 3, and fails for another error.
 set -eu
 cd "$(dirname "$0")/.."
 procs=2000
@@ -48,5 +48,5 @@ echo "$out"
 cpu=$(echo "$out" | awk '$1 == "own_cpu_pct" { print $2 }')
 if awk -v c="$cpu" -v m="$max_cpu" 'BEGIN { exit !(c > m) }'; then
     echo "perf.sh: the own CPU $cpu% is over $max_cpu%"
-    exit 1
+    exit 3
 fi

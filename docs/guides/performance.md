@@ -6,7 +6,7 @@ A system monitor runs all day, so its own cost is part of its numbers. This page
 
 | Item | Budget | How tested |
 |---|---|---|
-| Own CPU | Under 1% of one core, the median over 60 s, at an interval of 1 s, with 2,000 processes. | `tools/perf.sh` starts 2,000 `sleep` processes, runs the app headless for 60 s, and reads the CPU time of its own row. CI on Linux checks under 2%, because a runner of CI is noisy. The 1% check runs by hand at each release. |
+| Own CPU | Under 1% of one core, the median over 60 s, at an interval of 1 s, with 2,000 processes. | `tools/perf.sh` starts 2,000 `sleep` processes, runs the app headless for 60 s, and reads the CPU time of its own row. CI on Linux checks under 2%, because a runner of CI is noisy, and gives a warning when the CPU is over: a result over the budget does not fail CI. The 1% check runs by hand at each release. |
 | Own memory | GUI under 150 MiB RSS. CLI under 40 MiB. | The same run reads its own RSS. |
 | Ring | A cap of 16 MiB. | A test fills the ring with 2,000 processes for 600 samples. |
 | Frame | p99 under 16.7 ms on a ReleaseFast build, at 1280 x 800, while the table of 2,000 rows updates each second. | The frame stats of ztk. |

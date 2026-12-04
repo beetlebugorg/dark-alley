@@ -8,6 +8,10 @@ source [file join $dir .. .. core source procfs.tcl]
 
 set fixture [file normalize [file join $dir .. data proc]]
 
+# A path of Windows has no ":", so the checkout of Windows leaves out the
+# RAPL folders (intel-rapl:0) of the fixture, and their tests skip there.
+testConstraint rapl [expr {$::tcl_platform(platform) ne "windows"}]
+
 # A copy of the fixture tree in a new temporary folder.
 proc fixture_copy {} {
     set tmp [file tempdir]
@@ -94,7 +98,7 @@ test source-1.7 {cpu has kinds, freq in MHz, and the load} -body {
     da::source::procfs::close $h
 } -result {{p {0 1} e {2 3}} {4200 3900 2100 1800} {0.52 0.48 0.40}}
 
-test source-1.8 {missing gives fs, NVIDIA, and the unit state} -body {
+test source-1.8 {missing gives fs, NVIDIA, and the unit state} -constraints rapl -body {
     set h [da::source::procfs::open [list -root $fixture]]
     dict get [da::source::procfs::sample $h] missing
 } -cleanup {

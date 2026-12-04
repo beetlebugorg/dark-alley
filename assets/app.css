@@ -206,6 +206,9 @@ Label.crumb.last { color: var(--fg); font-weight: bold; font-size: 14px; }
 Label.sep { color: var(--faint); font-size: 12px; }
 Frame.head { display: flex; align-items: center; gap: 12px; }
 Entry.filter { font-family: Inter; font-size: 12px; flex: 0 1 220px; min-width: 110px; background-color: var(--field-bg); border-color: var(--border-strong); }
+/* The placeholder takes a token, so a forced theme gives it the color of
+   its scheme (da#59). */
+Entry::placeholder { color: var(--faint); }
 Frame.content { flex: 1 1 0; }
 Frame.screen { display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; }
 

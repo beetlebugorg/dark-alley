@@ -7,7 +7,7 @@ This page runs Dark Alley in the browser, with the web build of ztk and the made
 | Key | What it does |
 |---|---|
 | 1 to 9 | Opens a view: overview, processes, CPU, memory, disks, network, GPU, sensors, and the OS tab. |
-| Ctrl K | Opens the palette. It finds a process by name or PID, a view, a cgroup, a unit, a service, or a command. |
+| Ctrl K (⌘K on macOS) | Opens the palette. It finds a process by name or PID, a view, a cgroup, a unit, a service, or a command. |
 | P, space | Pauses or resumes the view. The sampler runs on. |
 | `[` and `]` | Moves the view one sample older or newer in the timeline. |
 | `/` | Puts the focus in the filter of the processes, such as `cpu>5` or `user:kit`. |

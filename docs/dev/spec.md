@@ -165,7 +165,7 @@ The rules of the record:
 
 ### 3.3 The sampler
 
-The sampler runs in its own thread (`thread::create`), with a memory limit of 32 MiB. A sample of 2,000 processes takes about 10 ms (section 5), which is more than half of a frame of 16.7 ms. In the UI thread it causes late frames. The sampler sends each record to the UI thread with `thread::send -async`. The UI thread computes the rates, keeps the ring, and draws.
+The sampler runs in its own thread (`thread::create`), with a memory limit of 256 MiB. A sample of 2,000 processes takes about 10 ms (section 5), which is more than half of a frame of 16.7 ms. In the UI thread it causes late frames. The sampler sends each record to the UI thread with `thread::send -async`. The UI thread computes the rates, keeps the ring, and draws.
 
 The CLI runs the source in its own thread, with no second thread.
 
@@ -409,7 +409,7 @@ The tickets are issues of this repo in the milestone v0.1.0, in the order of thi
 | 11 | core | 90 | Linux | cgroups, containers, and systemd units from the cgroup tree | `core/procfs/cgroup.tcl`, tests | fixtures of a desktop and of a host with containers | 9 |
 | 12 | ergo | 90 | Linux | GPU use per process from DRM fdinfo | `core/procfs/fdinfo.tcl`, tests | fixtures of i915, xe, and amdgpu keys; the scan runs each 2 s and only when a view needs it | 9 |
 | 13 | core | 60 |  | The process tree and the filter query | `core/proctree.tcl`, `core/filter.tcl`, tests | 30 query cases: words, `user:me`, `cpu>5`, `mem>100M`, `state:R`, `gpu`, `unit:NAME` | 3 |
-| 14 | core | 90 |  | The sampler thread | `core/sampler.tcl`, tests | a thread with a 32 MiB limit sends records with `thread::send -async`; interval from 250 ms to 60 s; a source error is a record with `missing`, not a crash | 6 |
+| 14 | core | 90 |  | The sampler thread | `core/sampler.tcl`, tests | a thread with a 256 MiB limit sends records with `thread::send -async`; interval from 250 ms to 60 s; a source error is a record with `missing`, not a crash | 6 |
 | 15 | core | 60 |  | Actions behind a flag | `core/actions.tcl`, tests | no `--actions`: refused; the fake source records the signal; the real path waits on ztcl G6 | 14 |
 | 16 | ergo | 90 |  | The CLI | `cli/cli.tcl`, `tests/cli/`, `tools/help.sh`, `tools/test.sh` | `tools/test.sh`; `tools/help.sh build/dark-alley`; `--once --json`, `--count 3`, `fields`, `--record` | 14 |
 | 17 | ergo | 45 |  | The CLI reference | `docs/reference/cli/*.md` | the doc examples run with `--source fake` | 16 |

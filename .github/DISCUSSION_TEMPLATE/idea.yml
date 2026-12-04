@@ -1,0 +1,30 @@
+title: ""
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [DISCUSSIONS.md](https://github.com/beetlebugorg/dark-alley/blob/main/DISCUSSIONS.md) first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: "Who needs it, and what they do today in its place."
+    validations:
+      required: true
+  - type: textarea
+    id: surface
+    attributes:
+      label: The surface
+      description: "The view, the flag, the field of the record, the API of ztk or ztcl, or the page that you propose, with one example."
+    validations:
+      required: true
+  - type: textarea
+    id: keep
+    attributes:
+      label: What it must not break
+      description: "The design rules of section 1 of the spec, the layers of section 3.8, and the capabilities of ztcl.project."
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: "What you tried, and why it does not solve the problem."

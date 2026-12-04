@@ -1,0 +1,119 @@
+name: CI
+
+# The checks of each pull request and each push to main, on the four
+# runners of section 8 of docs/dev/spec.md. Each job gets the ztcl and
+# ztk releases of env, checks them against SHA256SUMS, builds the app,
+# and runs the tools of tools/. Linux adds tools/perf.sh.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ZTCL_VERSION: "1.0.0-beta.8"
+  ZTK_VERSION: "1.0.0-beta.8"
+
+jobs:
+  test:
+    name: Test ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x86-64
+            runner: ubuntu-latest
+            target: x86_64-linux-musl
+            os: linux
+          - name: Linux arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-linux-musl
+            os: linux
+          - name: macOS arm64
+            runner: macos-latest
+            target: aarch64-macos
+            os: macos
+          - name: Windows x86-64
+            runner: windows-latest
+            target: x86_64-windows
+            os: windows
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # The release archives of ztcl and ztk, each checked against the
+      # SHA256SUMS of its release. Windows has a .zip, the others a .tar.gz.
+      - name: Get ztcl and ztk
+        env:
+          T: ${{ matrix.target }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/zt" && cd "$RUNNER_TEMP/zt"
+          for p in "ztcl $ZTCL_VERSION" "ztk $ZTK_VERSION"; do
+            set -- $p
+            name="$1-$2-$T"
+            case "$T" in *windows) file="$name.zip" ;; *) file="$name.tar.gz" ;; esac
+            base="https://github.com/beetlebugorg/$1/releases/download/v$2"
+            curl -sSfLO "$base/$file"
+            curl -sSfL -o "SHA256SUMS.$1" "$base/SHA256SUMS"
+            grep " $file\$" "SHA256SUMS.$1" > "check.$1"
+            if command -v sha256sum >/dev/null; then sha256sum -c "check.$1"; else shasum -a 256 -c "check.$1"; fi
+            case "$file" in *.zip) unzip -q "$file" ;; *) tar -xzf "$file" ;; esac
+            echo "$RUNNER_TEMP/zt/$name" >> "$GITHUB_PATH"
+          done
+      - run: ztcl version && ztk version
+
+      - name: Build
+        run: ztcl build
+      - name: Tests
+        run: tools/test.sh
+      - name: Help texts
+        run: tools/help.sh build/dark-alley
+
+      # Each command of the docs that names a fake source runs here.
+      - name: Doc examples
+        run: |
+          set -eu
+          da="ztcl --allow file,channels,clock,event --tclsh main.tcl"
+          for os in linux macos windows; do
+            $da --source fake:$os --once > /dev/null
+            $da fields --source fake:$os > /dev/null
+          done
+          $da --source fake:linux --count 3 --record "$RUNNER_TEMP/t.jsonl" > /dev/null
+          $da --source "replay:$RUNNER_TEMP/t.jsonl" --count 2 > /dev/null
+          $da signal 898 TERM --source fake:linux --actions
+
+      # The source of the runner. Linux reads /proc. macOS and Windows have
+      # no source until ztcl#1414 (G2) and ztcl#1415 (G3), and the message
+      # names the gap.
+      - name: dark-alley --once --json on the runner
+        env:
+          OS: ${{ matrix.os }}
+        run: |
+          set -eu
+          if [ "$OS" = linux ]; then
+            build/dark-alley --once --json > "$RUNNER_TEMP/once.json"
+            test -s "$RUNNER_TEMP/once.json"
+          else
+            gap=$(case "$OS" in macos) echo ztcl#1414 ;; windows) echo ztcl#1415 ;; esac)
+            if build/dark-alley --once --json 2> "$RUNNER_TEMP/err.txt"; then
+              echo "::error::a source read this $OS machine; update this step"; exit 1
+            fi
+            cat "$RUNNER_TEMP/err.txt"
+            grep -q "$gap" "$RUNNER_TEMP/err.txt"
+          fi
+
+      # Each area of tools/api-areas.txt has a file with its header.
+      - name: API map
+        if: matrix.os == 'linux'
+        run: ztcl --allow file,channels --tclsh tools/apimap.tcl --check
+
+      - name: Performance
+        if: matrix.os == 'linux'
+        run: tools/perf.sh

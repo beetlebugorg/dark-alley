@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The mark of Dark Alley: an alley in perspective, two walls and a lit doorway. SPDX-License-Identifier: MIT -->
+  <g fill="#1f3a6e">
+    <!-- The left wall and the right wall, toward the vanishing point. -->
+    <path d="M96 96 L416 344 L416 696 L96 928 Z"/>
+    <path d="M928 96 L608 344 L608 696 L928 928 Z"/>
+    <!-- The back wall, with the doorway as a hole: the background is the light. -->
+    <path fill-rule="evenodd" fill-opacity="0.55" d="M432 344 H592 V696 H432 Z M476 696 V476 A36 36 0 0 1 548 476 V696 Z"/>
+    <!-- The light of the doorway on the ground. -->
+    <path fill-opacity="0.2" d="M476 712 H548 L648 928 H376 Z"/>
+  </g>
+</svg>

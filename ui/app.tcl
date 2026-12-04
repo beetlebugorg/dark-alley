@@ -44,7 +44,7 @@ namespace eval da::ui {
     # The keys of the processes on the screen, for the ring.
     variable visible {}
 
-    namespace export start intent on_record redraw selected palette_items send_signal
+    namespace export start intent on_record redraw selected palette_items send_signal host_os
 }
 
 # Reads the GUI flags. Returns a dict, or an error with code {DA CLI ...}.
@@ -75,8 +75,22 @@ proc da::ui::Parse {argv} {
     return $o
 }
 
-# The host OS as linux, macos, or windows.
-proc da::ui::HostOs {} {
+# da::ui::host_os
+#
+# Returns the OS of the host: linux, macos, or windows. The GUI asks ztk
+# first, because `file` of an app of `ztk bundle` sees only the files of
+# the app, so the probe of core/sampler.tcl finds no file of the host
+# (da#55). `tk windowingsystem` gives aqua or win32 from ztk
+# 1.0.0-beta.9, and `ztk::platform` gives the backend where it exists.
+# ztk 1.0.0-beta.8 gives `ztk` for each OS, so the probe stays.
+proc da::ui::host_os {} {
+    switch -- [tk windowingsystem] {
+        aqua { return macos }
+        win32 { return windows }
+    }
+    if {[llength [info commands ::ztk::platform]] && ![catch {ztk::platform} p]} {
+        if {$p in {macos windows}} { return $p }
+    }
     return [da::sampler::host_os]
 }
 
@@ -112,7 +126,7 @@ proc da::ui::start {argv} {
     da::actions::enable [dict get $o actions]
 
     # The source.
-    set host [HostOs]
+    set host [host_os]
     set spec [dict get $o source]
     # A machine with no source opens the window with the card of the gap,
     # because a start from a launcher shows no stderr (section 9).

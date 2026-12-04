@@ -373,7 +373,9 @@ proc da::ui::Render {} {
     if {$lost ne ""} {
         da::tk::states::show lost $lost
     } elseif {[dict get $rates dt_ms] eq ""} {
-        da::tk::states::show waiting
+        # A paused view gets no new sample, so it gives the keys to move
+        # on in place of the promise of the next sample (da#66).
+        da::tk::states::show [expr {[dict get $session paused] ? "first" : "waiting"}]
     } else {
         da::tk::states::show ""
     }

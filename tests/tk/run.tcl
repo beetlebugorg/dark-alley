@@ -146,6 +146,17 @@ proc da::tktest::run {} {
     key Return
     check "Return runs the palette item" [list [da::tk::palette::is_open] [view]] {0 sensors}
 
+    # Paused at the first sample, the card says so, and ] moves on (da#66).
+    key 1
+    for {set i 0} {$i < 20} {incr i} { key bracketleft }
+    update
+    check {[ to the first sample shows the card of a paused view} $::da::tk::states::shown first
+    key bracketright
+    update
+    check {] to the second sample hides the card} $::da::tk::states::shown ""
+    da::ui::intent live
+    update
+
     # With --actions: k opens the confirm, Esc closes it, and the
     # default button sends TERM to the made-up source.
     if {[da::actions::enabled]} {

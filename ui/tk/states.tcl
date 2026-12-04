@@ -26,6 +26,12 @@ proc da::tk::states::build {} {
     da::tk::L .st_wait.h muted "A rate needs two samples. The first one is in; the next one comes after one interval."
     .st_wait.h configure -wraplength 360 -justify center
 
+    da::tk::w frame .st_first empty
+    da::tk::L .st_first.g emptyglyph "‖"
+    da::tk::L .st_first.t h2 "Paused at the first sample"
+    da::tk::L .st_first.h muted "A rate needs two samples. Press \] to step to a newer sample, or click Go live."
+    .st_first.h configure -wraplength 360 -justify center
+
     da::tk::w frame .st_lost banner
     da::tk::w frame .st_lost.h row
     da::tk::L .st_lost.h.g {pill lost} "× Source lost"
@@ -45,12 +51,13 @@ proc da::tk::states::build {} {
 
 # da::tk::states::show state ?reason?
 #
-# Shows the card of a state over the content: waiting, lost, nosource, or
-# "" for none.
+# Shows the card of a state over the content: waiting, first (paused at
+# the first sample), lost, nosource, or "" for none.
 proc da::tk::states::show {state {reason ""}} {
     variable shown
     if {$state eq $shown && $state ne "lost"} return
     place forget .st_wait
+    place forget .st_first
     place forget .st_lost
     place forget .st_none
     set content $::da::tk::M.content
@@ -58,6 +65,10 @@ proc da::tk::states::show {state {reason ""}} {
         waiting {
             place .st_wait -in $content -x 0 -y 0 -relwidth 1 -relheight 1
             raise .st_wait
+        }
+        first {
+            place .st_first -in $content -x 0 -y 0 -relwidth 1 -relheight 1
+            raise .st_first
         }
         nosource {
             .st_none.b configure -text $reason

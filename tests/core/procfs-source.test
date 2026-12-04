@@ -8,10 +8,6 @@ source [file join $dir .. .. core source procfs.tcl]
 
 set fixture [file normalize [file join $dir .. data proc]]
 
-# A path of Windows has no ":", so the checkout of Windows leaves out the
-# RAPL folders (intel-rapl:0) of the fixture, and their tests skip there.
-testConstraint rapl [file isdirectory [file join $fixture sys class powercap]]
-
 # A copy of the fixture tree in a new temporary folder.
 proc fixture_copy {} {
     set tmp [file tempdir]
@@ -98,12 +94,12 @@ test source-1.7 {cpu has kinds, freq in MHz, and the load} -body {
     da::source::procfs::close $h
 } -result {{p {0 1} e {2 3}} {4200 3900 2100 1800} {0.52 0.48 0.40}}
 
-test source-1.8 {missing gives fs, NVIDIA, and the unit state} -constraints rapl -body {
+test source-1.8 {missing gives fs, NVIDIA, RAPL, and the unit state} -body {
     set h [da::source::procfs::open [list -root $fixture]]
     dict get [da::source::procfs::sample $h] missing
 } -cleanup {
     da::source::procfs::close $h
-} -result {fs {disk space needs statvfs: ztcl#1413 (G1)} gpus.nvidia {NVML needs ztcl#1416 (G4)} units.state {the state of a unit needs D-Bus: ztcl#1417 (G5)}}
+} -result {fs {disk space needs statvfs: ztcl#1413 (G1)} gpus.nvidia {NVML needs ztcl#1416 (G4)} power.energy {no RAPL counter in /sys/class/powercap} units.state {the state of a unit needs D-Bus: ztcl#1417 (G5)}}
 
 test source-1.9 {fields lists the present fields and the reasons} -body {
     set h [da::source::procfs::open [list -root $fixture]]

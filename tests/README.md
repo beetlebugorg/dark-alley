@@ -12,6 +12,7 @@ The tests of the app. The layout follows the layers, and each kind of test has i
 | `tk/run.tcl` | 38 | `ztk --headless` | The flows of the GUI: sort, filter, tree, drill-down, palette, pause and step, theme, the confirm, and each OS tab. |
 | `perf/` | 39 | `tools/perf.sh` | The performance checks of section 5 of the spec. |
 | `data/proc/` | 8 to 12 | the tests that need it | A small tree of `proc/`, `sys/`, and `etc/` that a person writes, for the parsers and the procfs source. |
+| `data/powercap/` | 10 | `hwmon.test` | The RAPL folders of the tree. Linux names them `intel-rapl:0`, and a path of Windows has no `:`, so git has them as `intel-rapl_0`. A test copies them into a temporary tree with the names of Linux. |
 | `run.tcl` | 16 | `ztcl --allow file,channels,clock,event --tclsh tests/run.tcl FILE` | Runs one `.test` file with capabilities, so the tests that skip under `ztcl test` run too. |
 
 `tools/test.sh` runs each test that the host can run: `ztcl test` with no capability, `run.tcl` with capabilities, and `tk/run.tcl` when `ztk` is on the PATH.

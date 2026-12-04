@@ -1,0 +1,63 @@
+# Tests of core/filter.tcl: the query of the processes table
+# (docs/dev/spec.md, section 12, item 13). Each name is made up.
+set dir [file dirname [info script]]
+source [file join $dir .. .. core filter.tcl]
+
+set rows {
+    {pid 1 ppid 0 name init user root state S cpu 0.1 mem 8388608 threads 1 nice 0 gpu {} cmd /sbin/init unit init.scope cgroup /init.scope container {}}
+    {pid 210 ppid 1 name db-server user kit state S cpu 12.5 mem 536870912 threads 9 nice 0 gpu {} cmd {/usr/bin/db-server --port 5432} unit db.service cgroup /system.slice/db.service container {}}
+    {pid 300 ppid 1 name browser user kit state R cpu 45.0 mem 209715200 threads 30 nice 0 gpu 12 cmd /usr/bin/browser unit {} cgroup /user.slice container {}}
+    {pid 301 ppid 300 name {web server} user kit state S cpu 3.0 mem 104857600 threads 4 nice 5 gpu {} cmd {web server --flag} unit {} cgroup /user.slice container {}}
+    {pid 400 ppid 1 name café-ü user ana state D cpu 0.0 mem 1048576 threads 1 nice -5 gpu {} cmd café-ü unit {} cgroup /system.slice/docker-ab12cd.scope container ab12cd}
+}
+
+proc pids {query {me kit}} {
+    lmap r [da::filter::select $::rows $query $me] {dict get $r pid}
+}
+
+test filter-1.1 {an empty query keeps each row} -body { pids "" } -result {1 210 300 301 400}
+test filter-1.2 {a word matches a part of the name, any case} -body { pids DB } -result {210}
+test filter-1.3 {a word matches the command line} -body { pids 5432 } -result {210}
+test filter-1.4 {a word matches the user} -body { pids ana } -result {400}
+test filter-1.5 {two words must both match} -body { pids "kit server" } -result {210 301}
+test filter-1.6 {a word outside ASCII matches} -body { pids café } -result {400}
+test filter-2.1 {user:me is the user of the session} -body { pids user:me } -result {210 300 301}
+test filter-2.2 {user:NAME} -body { pids user:root } -result {1}
+test filter-2.3 {state:R} -body { pids state:R } -result {300}
+test filter-2.4 {unit:NAME matches a part} -body { pids unit:db } -result {210}
+test filter-2.5 {cgroup:PART} -body { pids cgroup:system.slice } -result {210 400}
+test filter-2.6 {container:ID} -body { pids container:ab12 } -result {400}
+test filter-2.7 {pid:N is exact} -body { pids pid:30 } -result {}
+test filter-2.8 {name with quotes keeps the space} -body { pids {name:"web server"} } -result {301}
+test filter-3.1 {cpu>N} -body { pids cpu>10 } -result {210 300}
+test filter-3.2 {cpu>=N} -body { pids cpu>=12.5 } -result {210 300}
+test filter-3.3 {cpu<N} -body { pids cpu<1 } -result {1 400}
+test filter-3.4 {mem>100M takes the binary suffix} -body { pids mem>100M } -result {210 300}
+test filter-3.5 {mem<=1M} -body { pids mem<=1M } -result {400}
+test filter-3.6 {threads>=9} -body { pids threads>=9 } -result {210 300}
+test filter-3.7 {nice<0} -body { pids nice<0 } -result {400}
+test filter-3.8 {pid=1} -body { pids pid=1 } -result {1}
+test filter-3.9 {pid!=1} -body { pids pid!=1 } -result {210 300 301 400}
+test filter-3.10 {mem>1G matches none} -body { pids mem>1G } -result {}
+test filter-4.1 {gpu keeps the rows that use a GPU} -body { pids gpu } -result {300}
+test filter-4.2 {gpu>N} -body { pids gpu>5 } -result {300}
+test filter-4.3 {a row with no gpu value matches no gpu comparison} -body { pids gpu<5 } -result {}
+test filter-5.1 {a minus negates a word} -body { pids -kit } -result {1 400}
+test filter-5.2 {a minus negates a comparison} -body { pids -cpu>1 } -result {1 400}
+test filter-5.3 {a minus negates user:me} -body { pids "-user:me -user:root" } -result {400}
+test filter-6.1 {a bad number gives the error code DA FILTER} -body {
+    catch {da::filter::parse cpu>lots} msg opts
+    lrange [dict get $opts -errorcode] 0 1
+} -result {DA FILTER}
+test filter-6.2 {an unknown key gives the error code DA FILTER} -body {
+    catch {da::filter::parse colour:red} msg opts
+    lrange [dict get $opts -errorcode] 0 1
+} -result {DA FILTER}
+test filter-6.3 {parse is stable: the same query gives the same result twice} -body {
+    expr {[da::filter::parse "cpu>5 -user:me"] eq [da::filter::parse "cpu>5 -user:me"]}
+} -result 1
+test filter-6.4 {matches takes one row and a parsed query} -body {
+    da::filter::matches [lindex $rows 1] [da::filter::parse "db cpu>10"] kit
+} -result 1
+
+cleanupTests

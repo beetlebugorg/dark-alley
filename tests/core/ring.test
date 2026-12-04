@@ -1,0 +1,92 @@
+# Tests of core/ring.tcl: the ring of samples, the tables of the
+# processes, and the series (docs/dev/spec.md, sections 3.4 and 12,
+# item 9).
+set dir [file dirname [info script]]
+foreach f {units.tcl record.tcl rates.tcl ring.tcl source/fake.tcl} {
+    source [file join $dir .. .. core {*}[file split $f]]
+}
+
+# Fills a ring with N samples of the made-up source.
+proc fill {ring n} {
+    set h [da::source::fake::open {-os linux -seed 3}]
+    set prev ""
+    for {set i 0} {$i < $n} {incr i} {
+        set r [da::source::fake::sample $h]
+        dict set r t [expr {$i * 1000}]
+        set rates [da::rates::compute $prev $r]
+        da::ring::push $ring $r $rates
+        set prev $r
+    }
+    da::source::fake::close $h
+}
+
+test ring-1.1 {the ring keeps at most -samples} -body {
+    set g [da::ring::create {-samples 5 -tables 3}]
+    fill $g 8
+    set n [da::ring::size $g]
+    da::ring::destroy $g
+    set n
+} -result 5
+test ring-1.2 {at 0 is the newest sample} -body {
+    set g [da::ring::create {-samples 5 -tables 3}]
+    fill $g 8
+    set t [list [dict get [lindex [da::ring::at $g 0] 0] t] [dict get [lindex [da::ring::at $g 4] 0] t]]
+    da::ring::destroy $g
+    set t
+} -result {7000 3000}
+test ring-1.3 {a sample past -tables has no procs and a reason} -body {
+    set g [da::ring::create {-samples 5 -tables 2}]
+    fill $g 5
+    lassign [da::ring::at $g 1] r1
+    lassign [da::ring::at $g 3] r3
+    da::ring::destroy $g
+    list [dict exists $r1 procs] [dict exists $r3 procs] [dict get $r3 missing procs]
+} -result {1 0 {the ring keeps the process table of the last 2 samples}}
+test ring-1.4 {at past the ring is an error} -body {
+    set g [da::ring::create]
+    catch {da::ring::at $g 0} msg
+    da::ring::destroy $g
+    set msg
+} -result {da::ring: no sample 0 behind the newest; the ring has 0}
+test ring-2.1 {values gives a path in each sample, oldest first} -body {
+    set g [da::ring::create]
+    fill $g 4
+    set v [da::ring::values $g {record t}]
+    set w [da::ring::values $g {record t} 2 1]
+    da::ring::destroy $g
+    list $v $w
+} -result {{0 1000 2000 3000} {1000 2000}}
+test ring-2.2 {the first sample has no rate} -body {
+    set g [da::ring::create]
+    fill $g 3
+    set v [da::ring::values $g {rates cpu total}]
+    da::ring::destroy $g
+    list [lindex $v 0] [string is double -strict [lindex $v 2]]
+} -result {{} 1}
+test ring-2.3 {proc_series gives the CPU of a process} -body {
+    set g [da::ring::create]
+    fill $g 6
+    lassign [da::ring::at $g 0] r
+    set row [lindex [dict get $r procs rows] 0]
+    set key [lindex $row 0]:[lindex $row [lsearch -exact [dict get $r procs cols] start]]
+    set s [da::ring::proc_series $g $key cpu 3]
+    da::ring::destroy $g
+    llength $s
+} -result 3
+test ring-3.1 {bytes stays under the cap} -body {
+    set g [da::ring::create {-cap 4000000}]
+    fill $g 40
+    set b [da::ring::bytes $g]
+    da::ring::destroy $g
+    expr {$b > 0 && $b <= 4000000}
+} -result 1
+test ring-3.2 {clear empties the ring} -body {
+    set g [da::ring::create]
+    fill $g 3
+    da::ring::clear $g
+    set n [da::ring::size $g]
+    da::ring::destroy $g
+    set n
+} -result 0
+
+cleanupTests

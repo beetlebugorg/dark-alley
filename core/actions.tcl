@@ -20,7 +20,7 @@
 
 namespace eval da::actions {
     variable enabled 0
-    variable hint "Start with --actions to end or renice a process."
+    variable hint "Start with --actions to end a process."
     variable signals {TERM KILL INT HUP}
     variable gap "sending a signal needs the capability signal: ztcl#1418 (G6)"
 

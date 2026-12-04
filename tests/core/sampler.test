@@ -1,0 +1,59 @@
+# Tests of core/sampler.tcl with no thread: the choice of a source, the
+# interval, the time of a record, and a source error (docs/dev/spec.md,
+# sections 3.3 and 12, item 10).
+set dir [file dirname [info script]]
+foreach f {units.tcl record.tcl trace.tcl source/fake.tcl source/replay.tcl sampler.tcl} {
+    source [file join $dir .. .. core {*}[file split $f]]
+}
+
+# A step reads the clock. `ztcl test` runs with no capability, so these
+# tests run under tools/test.sh, which gives the capability clock.
+testConstraint clock [llength [info commands ::clock]]
+
+test sampler-1.1 {resolve fake:OS} -body {
+    da::sampler::resolve fake:macos linux 0
+} -result {da::source::fake {-os macos}}
+test sampler-1.2 {resolve auto on Linux with /proc is procfs} -body {
+    lindex [da::sampler::resolve auto linux 1] 0
+} -result da::source::procfs
+test sampler-1.3 {resolve auto with no source names the gap} -body {
+    catch {da::sampler::resolve auto macos 0} msg
+    string match *ztcl#1414* $msg
+} -result 1
+test sampler-1.4 {resolve replay:FILE} -body {
+    da::sampler::resolve replay:a.jsonl linux 0
+} -result {da::source::replay {-file a.jsonl}}
+test sampler-1.5 {an unknown source is an error} -body {
+    catch {da::sampler::resolve gopher linux 1}
+} -result 1
+test sampler-2.1 {the interval is from 250 ms to 60,000 ms} -body {
+    lmap ms {100 250 1000 60000 60001 abc} { da::sampler::interval_ok $ms }
+} -result {0 1 1 1 0 0}
+test sampler-3.1 {step gives a record with a time} -constraints clock -body {
+    set h [da::sampler::create {-source {da::source::fake {-os linux}} -interval 1000}]
+    set r [da::sampler::step $h]
+    da::sampler::destroy $h
+    list [dict get $r os] [string is entier -strict [dict get $r t]]
+} -result {linux 1}
+test sampler-3.2 {the end of a replay is a record with a reason} -constraints clock -body {
+    set text "{\"t\":0,\"os\":\"linux\"}\n"
+    set h [da::sampler::create [list -source [list da::source::replay [list -text $text]] -interval 1000]]
+    da::sampler::step $h
+    set r [da::sampler::step $h]
+    da::sampler::destroy $h
+    dict exists $r missing source
+} -result 1
+test sampler-3.3 {call runs a proc of the source} -body {
+    set h [da::sampler::create {-source {da::source::fake {-os linux}} -interval 1000}]
+    set f [da::sampler::call $h fields]
+    da::sampler::destroy $h
+    dict exists $f present
+} -result 1
+test sampler-3.4 {configure checks the interval} -body {
+    set h [da::sampler::create {-source {da::source::fake {-os linux}} -interval 1000}]
+    catch {da::sampler::configure $h {-interval 10}} msg opts
+    da::sampler::destroy $h
+    lrange [dict get $opts -errorcode] 0 2
+} -result {DA SAMPLER INTERVAL}
+
+cleanupTests

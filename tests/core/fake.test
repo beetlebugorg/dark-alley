@@ -1,0 +1,93 @@
+# Tests of core/source/fake.tcl and core/record.tcl: the made-up source
+# gives good records on each OS, and the same seed gives the same records
+# (docs/dev/spec.md, section 12, items 3 and 8).
+set dir [file dirname [info script]]
+foreach f {units.tcl record.tcl rates.tcl source/fake.tcl} {
+    source [file join $dir .. .. core {*}[file split $f]]
+}
+
+proc samples {os n {seed 1}} {
+    set h [da::source::fake::open [list -os $os -seed $seed]]
+    set out {}
+    for {set i 0} {$i < $n} {incr i} { lappend out [da::source::fake::sample $h] }
+    da::source::fake::close $h
+    return $out
+}
+
+foreach os {linux macos windows} {
+    test fake-1.$os "a record of $os passes the check" -body {
+        set out {}
+        foreach r [samples $os 3] { lappend out {*}[da::record::check $r] }
+        set out
+    } -result {}
+    test fake-2.$os "the same seed gives the same records on $os" -body {
+        expr {[samples $os 3 7] eq [samples $os 3 7]}
+    } -result 1
+}
+
+test fake-3.1 {the host of each OS} -body {
+    lmap os {linux macos windows} {
+        set r [lindex [samples $os 1] 0]
+        list [dict get $r os] [dict get $r host name] [dict get $r host user]
+    }
+} -result {{linux lantern kit} {macos harbor kit} {windows QUAY kit}}
+test fake-3.2 {the extra process columns of each OS} -body {
+    lmap os {linux macos windows} {
+        lrange [dict get [lindex [samples $os 1] 0] procs cols] end-1 end
+    }
+} -result {{cgroup cmd} {energy_nj cmd} {handles cmd}}
+test fake-3.3 {a missing field has a reason that names its gap} -body {
+    set r [lindex [samples linux 1] 0]
+    dict get $r missing units.state
+} -result {the state of a unit needs D-Bus: ztcl#1417 (G5)}
+test fake-3.4 {a compile job runs for 4 samples, from sample 3 of each 12} -body {
+    set names {}
+    foreach r [samples linux 13] {
+        set i [lsearch -exact [dict get $r procs cols] name]
+        lappend names [llength [lsearch -all -exact -index $i [dict get $r procs rows] compile-job]]
+    }
+    set names
+} -result {0 0 1 1 1 1 0 0 0 0 0 0 0}
+test fake-3.5 {the rates of two records give a CPU percent of each process} -body {
+    lassign [samples linux 2] a b
+    set r [da::rates::compute $a $b]
+    set n 0
+    dict for {k v} [dict get $r procs] { if {[dict get $v cpu_pct] ne ""} { incr n } }
+    expr {$n > 100}
+} -result 1
+test fake-3.6 {the macOS energy of a busy process is in watts} -body {
+    lassign [samples macos 2] a b
+    set r [da::rates::compute $a $b]
+    set top 0
+    dict for {k v} [dict get $r procs] {
+        if {[dict exists $v energy_mw] && [dict get $v energy_mw] ne "" && [dict get $v energy_mw] > $top} {
+            set top [dict get $v energy_mw]
+        }
+    }
+    expr {$top > 1000}
+} -result 1
+test fake-4.1 {a signal goes into the log, and TERM ends the process} -body {
+    set h [da::source::fake::open {-os linux -seed 1}]
+    set r [da::source::fake::sample $h]
+    set pid [lindex [dict get $r procs rows] end 0]
+    da::source::fake::signal $h $pid TERM
+    set r [da::source::fake::sample $h]
+    set out [list [expr {[da::source::fake::signals $h] eq [list [list $pid TERM]]}] \
+        [lsearch -exact -index 0 [dict get $r procs rows] $pid]]
+    da::source::fake::close $h
+    set out
+} -result {1 -1}
+test fake-4.2 {a signal to no process is ESRCH} -body {
+    set h [da::source::fake::open {-os linux}]
+    catch {da::source::fake::signal $h 999999 TERM} msg opts
+    da::source::fake::close $h
+    dict get $opts -errorcode
+} -result {POSIX ESRCH}
+test fake-4.3 {fields lists each field that the source fills} -body {
+    set h [da::source::fake::open {-os windows}]
+    set f [da::source::fake::fields $h]
+    da::source::fake::close $h
+    list [expr {"procs" in [dict get $f present]}] [dict exists $f missing sensors]
+} -result {1 1}
+
+cleanupTests

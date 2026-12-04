@@ -1,0 +1,42 @@
+# Tests of core/actions.tcl: read-only by default, and the checks of a
+# signal (docs/dev/spec.md, sections 4 and 12, item 22).
+set dir [file dirname [info script]]
+source [file join $dir .. .. core actions.tcl]
+
+proc code {script} {
+    catch {uplevel 1 $script} msg opts
+    return [dict get $opts -errorcode]
+}
+set ::sent {}
+proc sender {pid sig} { lappend ::sent $pid $sig }
+
+test actions-1.1 {the actions are off at the start} -body { da::actions::enabled } -result 0
+test actions-1.2 {a request with the actions off gives DA ACTIONS OFF} -body {
+    code {da::actions::request 42 TERM sender}
+} -result {DA ACTIONS OFF}
+test actions-1.3 {a bad PID} -setup { da::actions::enable 1 } -body {
+    list [code {da::actions::request 0 TERM sender}] [code {da::actions::request abc TERM sender}]
+} -cleanup { da::actions::enable 0 } -result {{DA ACTIONS PID} {DA ACTIONS PID}}
+test actions-1.4 {an unknown signal} -setup { da::actions::enable 1 } -body {
+    code {da::actions::request 42 STOP sender}
+} -cleanup { da::actions::enable 0 } -result {DA ACTIONS SIGNAL}
+test actions-1.5 {no sender gives the gap G6} -setup { da::actions::enable 1 } -body {
+    list [code {da::actions::request 42 TERM ""}] [string match *ztcl#1418* [da::actions::gap]]
+} -cleanup { da::actions::enable 0 } -result {{DA ACTIONS GAP} 1}
+test actions-1.6 {a good request calls the sender with the signal in upper case} -setup {
+    da::actions::enable 1
+    set ::sent {}
+} -body {
+    da::actions::request 42 term sender
+    set ::sent
+} -cleanup { da::actions::enable 0 } -result {42 TERM}
+test actions-2.1 {confirm on Linux offers TERM first} -body {
+    set c [da::actions::confirm {pid 42 name café-ü user kit cmd {}} linux]
+    list [dict get $c default] [dict keys [dict get $c choices]] [lindex [dict get $c lines] 0] [lindex [dict get $c lines] 2]
+} -result {TERM {TERM KILL} {Name: café-ü} {Command line: -}}
+test actions-2.2 {confirm on Windows offers End process only} -body {
+    set c [da::actions::confirm {pid 42 name app.exe} windows]
+    list [dict get $c default] [dict get $c choices]
+} -result {KILL {KILL {End process}}}
+
+cleanupTests

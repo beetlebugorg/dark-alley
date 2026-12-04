@@ -39,7 +39,7 @@ the network, the GPUs, and the sensors of this machine, as top does.
   --rows N       the count of processes to print (default 15)
   --filter QUERY only the processes that match, such as "user:me cpu>5"
   --record FILE  also write each record to a trace file
-  --actions      allow the command signal; the GUI then allows kill and renice
+  --actions      allow the command signal; the GUI then allows ending a process
 
   fields         list each field of the source, and the reason of each
                  missing field

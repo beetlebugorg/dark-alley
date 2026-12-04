@@ -1,0 +1,63 @@
+# Tests of ui/model/procs.tcl: the rows, the sort, the filter, the tree,
+# and the window of rows (docs/dev/spec.md, section 12, item 28).
+source [file join [file dirname [info script]] common.tcl]
+
+lassign [sample_of linux] r rates ring
+set rows [da::model::procs::rows $r $rates]
+
+test procs-1.1 {a row has each column of the table} -body {
+    set row [lindex $rows 0]
+    lmap k {key pid ppid name user state cpu mem threads gpu cmd cgroup unit container} { dict exists $row $k }
+} -result {1 1 1 1 1 1 1 1 1 1 1 1 1 1}
+test procs-1.2 {the default sort is CPU, the top first} -body {
+    set v [da::model::procs::view $rows]
+    set cpus {}
+    foreach x [dict get $v rows] { if {[dict get $x cpu] ne ""} { lappend cpus [dict get $x cpu] } }
+    expr {[llength $cpus] > 100 && $cpus eq [lsort -real -decreasing $cpus]}
+} -result 1
+test procs-1.3 {a sort by name goes up} -body {
+    set v [da::model::procs::view $rows {-sort name}]
+    set names [lmap x [dict get $v rows] {dict get $x name}]
+    expr {$names eq [lsort -dictionary $names]}
+} -result 1
+test procs-1.4 {the window of rows} -body {
+    set v [da::model::procs::view $rows {-first 10 -count 5}]
+    list [llength [dict get $v rows]] [dict get $v first] [dict get $v total]
+} -result [list 5 10 [llength $rows]]
+test procs-1.5 {the window stays inside the matched rows} -body {
+    set v [da::model::procs::view $rows {-first 100000 -count 5}]
+    expr {[dict get $v first] == [dict get $v matched] - 5}
+} -result 1
+test procs-1.6 {the filter and user:me} -body {
+    set v [da::model::procs::view $rows {-filter "user:me" -me kit}]
+    set users [lsort -unique [lmap x [dict get $v rows] {dict get $x user}]]
+    list $users [expr {[dict get $v matched] < [dict get $v total]}]
+} -result {kit 1}
+test procs-1.7 {a bad sort is an error with DA SORT} -body {
+    catch {da::model::procs::view $rows {-sort colour}} msg opts
+    dict get $opts -errorcode
+} -result {DA SORT}
+test procs-2.1 {the tree puts a child after its parent, one level deeper} -body {
+    set v [da::model::procs::view $rows {-tree 1}]
+    set ok 1
+    set depth_of [dict create]
+    foreach x [dict get $v rows] d [dict get $v depth] {
+        dict set depth_of [dict get $x pid] $d
+        set pp [dict get $x ppid]
+        if {$d > 0 && (![dict exists $depth_of $pp] || [dict get $depth_of $pp] != $d - 1)} { set ok 0 }
+    }
+    set ok
+} -result 1
+test procs-3.1 {the unit and the container of a cgroup} -body {
+    list [da::model::procs::unit_of /system.slice/db.service] \
+        [da::model::procs::container_of /system.slice/docker-ab12cd34ef56.scope]
+} -result {db.service ab12cd34ef56}
+test procs-3.2 {a kill request with the actions off gives the hint} -body {
+    set req [da::model::procs::kill_request [lindex $rows 0] TERM 0 linux]
+    list [dict get $req kind] [dict get $req text]
+} -result {hint {Start with --actions to end a process.}}
+test procs-3.3 {a kill request with the actions on gives the confirm} -body {
+    dict get [da::model::procs::kill_request [lindex $rows 0] TERM 1 linux] default
+} -result TERM
+
+cleanupTests

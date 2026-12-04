@@ -172,7 +172,7 @@ proc da::ui::start {argv} {
     update idletasks
     Render
     if {[dict get $o palette] ne ""} { da::tk::palette::open [string map {_ " "} [dict get $o palette]] }
-    if {[dict get $o test] ne ""} { source [dict get $o test] }
+    if {[dict get $o test] ne ""} { uplevel #0 [list source [dict get $o test]] }
 }
 
 # Selects the first process with a name, and opens it with a part.

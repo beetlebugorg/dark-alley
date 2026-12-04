@@ -29,7 +29,7 @@ proc da::tk::keys::in_entry {} {
 
 # Runs the intent of a key.
 proc da::tk::keys::Key {k} {
-    if {[da::tk::palette::is_open]} return
+    if {[da::tk::palette::is_open] || [da::tk::confirm::is_open]} return
     set entry [in_entry]
     switch -- $k {
         palette { da::tk::palette::open; return }

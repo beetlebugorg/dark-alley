@@ -1,0 +1,52 @@
+# Tests of core/rates.tcl: counters, wraps, resets, and the rates of the
+# processes (docs/dev/spec.md, section 12, item 5).
+set dir [file dirname [info script]]
+source [file join $dir .. .. core record.tcl]
+source [file join $dir .. .. core rates.tcl]
+
+test rates-1.1 {delta of a counter} -body { da::rates::delta 100 250 } -result 150
+test rates-1.2 {delta over a 32-bit wrap} -body { da::rates::delta 4294967290 10 } -result 16
+test rates-1.3 {delta over a known max} -body { da::rates::delta 990 10 1000 } -result 20
+test rates-1.4 {a reset of a 64-bit counter gives the empty string} -body { da::rates::delta 9000000000 5 } -result {}
+test rates-1.5 {no value before gives the empty string} -body { da::rates::delta "" 5 } -result {}
+test rates-2.1 {cpu_pct} -body {
+    da::rates::cpu_pct {user 0 system 0 iowait 0 other 0 idle 0} {user 30 system 10 iowait 0 other 0 idle 60}
+} -result 40.0
+
+# Two records of one second, with three processes. PID 20 ends and PID 30
+# starts. PID 10 uses half a core.
+proc rec {t rows} {
+    dict create t $t os linux procs [dict create cols [da::record::proc_cols] rows $rows]
+}
+proc row {pid cpu_ns} {
+    set r {}
+    foreach c [da::record::proc_cols] {
+        switch -- $c {
+            pid { lappend r $pid }
+            cpu_ns { lappend r $cpu_ns }
+            start { lappend r 100 }
+            name { lappend r p$pid }
+            default { lappend r 0 }
+        }
+    }
+    return $r
+}
+set before [rec 1000 [list [row 10 1000000000] [row 20 0]]]
+set now [rec 2000 [list [row 10 1500000000] [row 30 0]]]
+
+test rates-3.1 {compute gives dt_ms} -body {
+    dict get [da::rates::compute $before $now] dt_ms
+} -result 1000
+test rates-3.2 {a process at half a core is at 50 percent} -body {
+    dict get [da::rates::compute $before $now] procs 10:100 cpu_pct
+} -result 50.0
+test rates-3.3 {new and gone processes} -body {
+    set r [da::rates::compute $before $now]
+    list [dict get $r new] [dict get $r gone]
+} -result {30:100 20:100}
+test rates-3.4 {the first record has no rates} -body {
+    set r [da::rates::compute "" $now]
+    list [dict get $r dt_ms] [dict get $r procs 10:100 cpu_pct] [dict get $r new]
+} -result {{} {} {}}
+
+cleanupTests

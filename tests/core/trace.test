@@ -1,0 +1,45 @@
+# Tests of core/trace.tcl and core/source/replay.tcl: a trace of JSON
+# lines, and its replay (docs/dev/spec.md, section 12, items 6 and 7).
+set dir [file dirname [info script]]
+source [file join $dir .. .. core record.tcl]
+source [file join $dir .. .. core trace.tcl]
+source [file join $dir .. .. core source replay.tcl]
+
+set r1 [dict create t 0 os linux host [dict create name lantern kernel 6.10 model x user kit] mem [dict create total 1024 used 512]]
+set r2 [dict create t 1000 os linux host [dict create name lantern kernel 6.10 model x user kit] mem [dict create total 1024 used 600]]
+set text "[da::record::to_json $r1]\n[da::record::to_json $r2]\n"
+
+test trace-1.1 {a record goes through JSON and back} -body {
+    set back [da::record::from_json [da::record::to_json $r1]]
+    list [dict get $back host kernel] [dict get $back mem used]
+} -result {6.10 512}
+test trace-1.2 {parse_lines skips empty lines} -body {
+    llength [da::trace::parse_lines "\n$text\n"]
+} -result 2
+test trace-2.1 {replay gives the records in order} -body {
+    set h [da::source::replay::open [list -text $text]]
+    set ts [list [dict get [da::source::replay::sample $h] t] [dict get [da::source::replay::sample $h] t]]
+    da::source::replay::close $h
+    set ts
+} -result {0 1000}
+test trace-2.2 {replay ends with DA SOURCE END} -body {
+    set h [da::source::replay::open [list -text $text]]
+    da::source::replay::sample $h
+    da::source::replay::sample $h
+    catch {da::source::replay::sample $h} msg opts
+    da::source::replay::close $h
+    lrange [dict get $opts -errorcode] 0 2
+} -result {DA SOURCE END}
+test trace-2.3 {replay with -loop goes on, and the time grows} -body {
+    set h [da::source::replay::open [list -text $text -loop 1]]
+    set ts {}
+    for {set i 0} {$i < 4} {incr i} { lappend ts [dict get [da::source::replay::sample $h] t] }
+    da::source::replay::close $h
+    expr {[lindex $ts 2] > [lindex $ts 1] && [lindex $ts 3] > [lindex $ts 2]}
+} -result 1
+test trace-2.4 {an empty trace is an error} -body {
+    catch {da::source::replay::open {-text ""}} msg
+    set msg
+} -result {da::source::replay: the trace has no record}
+
+cleanupTests

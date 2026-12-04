@@ -1,0 +1,60 @@
+# Tests of ui/model/session.tcl: the route, back and forward, pause, and
+# the steps of the timeline (docs/dev/spec.md, section 12, item 24).
+source [file join [file dirname [info script]] common.tcl]
+
+set s [da::model::session::new linux]
+
+test session-1.1 {a new session is live on the overview} -body {
+    list [da::model::session::view $s] [dict get $s paused] [dict get $s behind] [da::model::session::crumbs $s]
+} -result {overview 0 0 Overview}
+test session-1.2 {go_view, then back and forward} -body {
+    set t [da::model::session::go_view $s cpu]
+    set t [da::model::session::go_view $t memory]
+    set a [da::model::session::view [da::model::session::back $t]]
+    set b [da::model::session::view [da::model::session::forward [da::model::session::back $t]]]
+    list $a $b [da::model::session::can_forward $t]
+} -result {cpu memory 0}
+test session-1.3 {drill to a process and a part, then up} -body {
+    set t [da::model::session::go_view $s procs]
+    set t [da::model::session::drill $t {kind proc key 42:100 label café-ü}]
+    set t [da::model::session::drill $t {kind part name cgroup}]
+    set c [da::model::session::crumbs $t]
+    set u [da::model::session::crumbs [da::model::session::up $t]]
+    list $c $u
+} -result {{Processes café-ü cgroup} {Processes café-ü}}
+test session-1.4 {the OS tab has the name of the OS} -body {
+    lmap os {linux macos windows} { da::model::session::title [da::model::session::new $os] os }
+} -result {Linux macOS Windows}
+test session-2.1 {a step back pauses, and a step forward to live resumes} -body {
+    set t [da::model::session::step $s -3 10]
+    set a [list [dict get $t paused] [dict get $t behind]]
+    set t [da::model::session::step $t 3 10]
+    list $a [dict get $t behind]
+} -result {{1 3} 0}
+test session-2.2 {a step stops at the oldest sample} -body {
+    dict get [da::model::session::step $s -50 10] behind
+} -result 9
+test session-2.3 {while paused, a new sample moves the view one more behind} -body {
+    set t [da::model::session::pause $s]
+    set t [da::model::session::on_sample $t 5]
+    dict get $t behind
+} -result 1
+test session-2.4 {resume goes back to live} -body {
+    set t [da::model::session::step $s -2 10]
+    set t [da::model::session::resume $t]
+    list [dict get $t paused] [dict get $t behind]
+} -result {0 0}
+test session-3.1 {the theme cycles auto, light, dark} -body {
+    set t $s
+    set out {}
+    foreach i {1 2 3} {
+        set t [da::model::session::cycle_theme $t]
+        lappend out [da::model::session::theme $t]
+    }
+    set out
+} -result {light dark auto}
+test session-3.2 {the selection of a view} -body {
+    da::model::session::selected [da::model::session::select $s procs 42:100] procs
+} -result 42:100
+
+cleanupTests

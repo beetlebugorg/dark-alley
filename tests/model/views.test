@@ -1,0 +1,37 @@
+# Tests of the view models of each view and each OS tab: each gives a
+# value or a reason for each part (docs/dev/spec.md, sections 3.5 and 12,
+# items 29 to 35).
+source [file join [file dirname [info script]] common.tcl]
+
+foreach os {linux macos windows} {
+    lassign [sample_of $os] r rates ring
+    test views-1.$os "six tiles on $os, each with a value or a reason" -body {
+        set tiles [da::model::overview::tiles $r $rates [da::model::series $ring 0 60]]
+        set bad 0
+        foreach t $tiles {
+            if {[dict get $t value] in {"" -} && [dict get $t reason] eq ""} { incr bad }
+        }
+        list [llength $tiles] $bad
+    } -result {6 0}
+    test views-2.$os "the top processes on $os" -body {
+        llength [da::model::overview::top $r $rates 10]
+    } -result 10
+    test views-3.$os "the palette of $os finds a view by a part of its name" -body {
+        set items [da::model::palette::items $r $rates [da::model::session::new $os] 0]
+        set hit [lindex [da::model::palette::find $items netw 3] 0]
+        list [dict get $hit kind] [dict get $hit action]
+    } -result {view {view network}}
+}
+
+lassign [sample_of windows] r rates ring
+test views-4.1 {a Windows record gives the reason of the missing sensors} -body {
+    da::model::reason $r sensors
+} -result {Windows has no public API for sensors with no driver}
+test views-4.2 {cell gives the dash and the reason of a missing field} -body {
+    da::model::cell "" da::units::bytes $r cpu.load
+} -result {- {Windows has no load average}}
+test views-4.3 {get gives the empty string for a missing path} -body {
+    list [da::model::get $r host name] [da::model::get $r no such path]
+} -result {QUAY {}}
+
+cleanupTests

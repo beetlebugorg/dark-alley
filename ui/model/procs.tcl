@@ -181,8 +181,10 @@ proc da::model::procs::view {rows {options {}}} {
     }
     set first [expr {max(0, [dict get $o -first])}]
     set n [llength $sorted]
-    if {$first >= $n} { set first [expr {max(0, $n - 1)}] }
     set count [dict get $o -count]
+    # A window past the end shows the last full window.
+    set room [expr {$count eq "" ? 1 : $count}]
+    if {$first > $n - $room} { set first [expr {max(0, $n - $room)}] }
     set last [expr {$count eq "" ? $n - 1 : $first + $count - 1}]
     set window [lrange $sorted $first $last]
     if {[llength $depths]} {

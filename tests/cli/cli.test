@@ -1,0 +1,101 @@
+# Tests of cli/cli.tcl: the flags, the exit codes, the table, JSON, the
+# fields, and signal (docs/dev/spec.md, sections 3.7 and 12, item 16).
+# The CLI runs in this interpreter, and `cli` catches what it prints.
+set root [file join [file dirname [info script]] .. ..]
+foreach f {
+    core/units.tcl core/record.tcl core/rates.tcl core/ring.tcl core/filter.tcl
+    core/proctree.tcl core/trace.tcl core/actions.tcl core/source/fake.tcl
+    core/source/replay.tcl core/sampler.tcl ui/model/procs.tcl cli/cli.tcl
+} {
+    source [file join $root {*}[file split $f]]
+}
+
+# A sample reads the clock. `ztcl test` gives no capability, so those
+# tests run under tools/test.sh.
+testConstraint clock [llength [info commands ::clock]]
+
+# Runs the CLI with ARGS. Returns {status stdout stderr}.
+proc cli {args} {
+    set ::out ""
+    set ::err ""
+    rename ::puts ::da_puts
+    proc ::puts {args} {
+        set nl "\n"
+        if {[lindex $args 0] eq "-nonewline"} {
+            set nl ""
+            set args [lrange $args 1 end]
+        }
+        if {[llength $args] == 2} {
+            lassign $args ch text
+            if {$ch eq "stderr"} { append ::err $text$nl } else { append ::out $text$nl }
+        } else {
+            append ::out [lindex $args 0]$nl
+        }
+    }
+    set code [catch {da::cli::main $args} status]
+    rename ::puts ""
+    rename ::da_puts ::puts
+    da::actions::enable 0
+    if {$code} { return -code error $status }
+    return [list $status $::out $::err]
+}
+
+test cli-1.1 {--help prints the usage and exits 0} -body {
+    lassign [cli --help] status out
+    list $status [string match "usage: dark-alley*" $out]
+} -result {0 1}
+test cli-1.2 {--version} -body { lrange [cli --version] 0 1 } -result {0 {dark-alley 0.1.0
+}}
+test cli-1.3 {an unknown flag exits 2 with a message} -body {
+    lassign [cli --colour] status out err
+    list $status [lindex [split $err \n] 0]
+} -result {2 {dark-alley: unknown flag --colour}}
+test cli-1.4 {--once and --count together are a usage error} -body {
+    lindex [cli --once --count 2 --source fake] 0
+} -result 2
+test cli-1.5 {a bad interval is a usage error} -body {
+    lindex [cli --interval 10 --source fake] 0
+} -result 2
+test cli-1.6 {an unknown source exits 1} -body {
+    lindex [cli --source gopher] 0
+} -result 1
+
+test cli-2.1 {--once prints the table of one sample} -constraints clock -body {
+    lassign [cli --source fake:linux --once --rows 5] status out
+    list $status [string match "*lantern*" $out] [string match "*PID*" $out]
+} -result {0 1 1}
+test cli-2.2 {--count 3 --json prints three lines of JSON} -constraints clock -body {
+    lassign [cli --source fake:macos --count 3 --json] status out
+    set lines [split [string trim $out] \n]
+    set r [da::record::from_json [lindex $lines 2]]
+    list $status [llength $lines] [dict get $r record os] [dict exists $r rates cpu]
+} -result {0 3 macos 1}
+test cli-2.3 {--filter and --sort} -constraints clock -body {
+    lassign [cli --source fake:linux --filter "user:root" --sort pid --rows 3 --json] status out
+    set r [da::record::from_json [string trim $out]]
+    list $status [dict get $r record os]
+} -result {0 linux}
+
+test cli-3.1 {fields lists the missing fields with the reason} -constraints clock -body {
+    lassign [cli fields --source fake:windows] status out
+    list $status [string match "*Missing, and why:*" $out] [string match "*sensors*no public API*" $out]
+} -result {0 1 1}
+test cli-3.2 {fields --json} -constraints clock -body {
+    lassign [cli fields --source fake:linux --json] status out
+    set f [da::record::from_json [string trim $out]]
+    list $status [expr {"procs" in [dict get $f present]}]
+} -result {0 1}
+
+test cli-4.1 {signal with no --actions exits 1 with the hint} -constraints clock -body {
+    lassign [cli signal 42 TERM --source fake:linux] status out err
+    list $status [string trim $err]
+} -result {1 {dark-alley: Start with --actions to end a process.}}
+test cli-4.2 {signal with --actions on the made-up source} -constraints clock -body {
+    set h [da::source::fake::open {-os linux -seed 1}]
+    set pid [lindex [dict get [da::source::fake::sample $h] procs rows] end 0]
+    da::source::fake::close $h
+    lassign [cli signal $pid TERM --source fake:linux --actions] status out
+    list $status [expr {[string trim $out] eq "dark-alley: sent TERM to $pid"}]
+} -result {0 1}
+
+cleanupTests

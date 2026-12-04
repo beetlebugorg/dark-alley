@@ -56,9 +56,16 @@ test cli-1.4 {--once and --count together are a usage error} -body {
 test cli-1.5 {a bad interval is a usage error} -body {
     lindex [cli --interval 10 --source fake] 0
 } -result 2
-test cli-1.6 {an unknown source exits 1} -body {
+test cli-1.6 {an unknown source exits 2} -body {
     lindex [cli --source gopher] 0
-} -result 1
+} -result 2
+test cli-1.7 {a bad filter exits 2} -constraints clock -body {
+    lindex [cli --source fake --filter foo>3] 0
+} -result 2
+test cli-1.8 {a -- first is skipped, as ztcl run passes it on} -body {
+    lrange [cli -- --version] 0 1
+} -result {0 {dark-alley 0.1.0
+}}
 
 test cli-2.1 {--once prints the table of one sample} -constraints clock -body {
     lassign [cli --source fake:linux --once --rows 5] status out

@@ -39,11 +39,15 @@
 #   da::source::procfs::configure $h {-detail {1 2 3}}
 #   da::source::procfs::close $h
 
-set _dir [file dirname [info script]]
-foreach _f {stat meminfo diskstats netdev psi hwmon drm cgroup fdinfo} {
-    source [file join $_dir .. procfs $_f.tcl]
+# A file that a test sources alone loads its parsers. The app and the
+# sampler thread load the parsers first, with no file name.
+if {[info script] ne "" && ![namespace exists ::da::procfs::stat]} {
+    set _dir [file dirname [info script]]
+    foreach _f {stat meminfo diskstats netdev psi hwmon drm cgroup fdinfo} {
+        source [file join $_dir .. procfs $_f.tcl]
+    }
+    unset _dir _f
 }
-unset _dir _f
 
 namespace eval da::source::procfs {
     variable next 0

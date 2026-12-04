@@ -6,7 +6,7 @@
 
 # The CLI of Dark Alley (docs/dev/spec.md, section 3.7).
 #
-# `main` takes the arguments and returns the exit status: 0 for a good
+# `main` reads the arguments and returns the exit status: 0 for a good
 # run and for --help, 1 for an error of a run, and 2 for a bad flag. The
 # CLI runs the source in its own thread, with no second thread. The
 # sources fake and replay have their own time, so the CLI does not wait
@@ -14,8 +14,8 @@
 
 namespace eval da::cli {
     variable version 0.1.0
-    variable usage {usage: dark-alley [--source auto|procfs|sysinfo|fake|fake:OS|replay:FILE] [--interval MS]
-                  [--once | --count N] [--json] [--sort cpu|mem|pid|name] [--rows N]
+    variable usage {usage: dark-alley [--source S] [--interval MS] [--once | --count N]
+                  [--json] [--sort cpu|mem|pid|name] [--rows N]
                   [--filter QUERY] [--record FILE] [--actions]
        dark-alley fields [--source S] [--json]
        dark-alley signal PID [TERM|KILL|INT|HUP] [--source S] --actions
@@ -35,7 +35,8 @@ the network, the GPUs, and the sensors of this machine, as top does.
   --once         print one sample and exit (the default)
   --count N      print N samples, one each interval, as top -b -n N does
   --json         print the record and the rates as JSON, one line each sample
-  --sort KEY     the order of the processes: cpu, mem, pid, or name (default cpu)
+  --sort KEY     the order of the processes: cpu, mem, pid, or name
+                 (default cpu)
   --rows N       the count of processes to print (default 15)
   --filter QUERY only the processes that match, such as "user:me cpu>5"
   --record FILE  also write each record to a trace file
@@ -59,11 +60,7 @@ proc da::cli::usage {} {
 
 # The host OS, as a source name of fake.
 proc da::cli::host_os {} {
-    switch -- $::tcl_platform(platform),$::tcl_platform(os) {
-        windows,Windows\ NT - windows,* { return windows }
-        unix,Darwin { return macos }
-    }
-    return linux
+    return [da::sampler::host_os]
 }
 
 # The value of a flag, or an error with code {DA CLI USAGE}.
@@ -83,7 +80,9 @@ proc da::cli::Value {argsvar flag} {
 proc da::cli::parse {argv} {
     set o [dict create cmd run source auto interval 1000 count 1 json 0 sort cpu \
         rows 15 filter "" record "" actions 0 help 0 version 0 pid "" signal TERM]
+    # `ztcl run -- FLAGS` passes the `--` on.
     set args $argv
+    if {[lindex $args 0] eq "--"} { set args [lrange $args 1 end] }
     if {[llength $args] && [lindex $args 0] in {fields signal}} {
         set args [lassign $args cmd]
         dict set o cmd $cmd
@@ -110,7 +109,7 @@ proc da::cli::parse {argv} {
             --interval {
                 set v [Value args $flag]
                 if {![da::sampler::interval_ok $v]} {
-                    return -code error -errorcode {DA CLI USAGE} "--interval takes 250 to 60000 ms, not \"$v\""
+                    return -code error -errorcode {DA CLI USAGE} "bad --interval \"$v\": use 250 to 60,000 ms"
                 }
                 dict set o interval $v
             }
@@ -118,7 +117,7 @@ proc da::cli::parse {argv} {
             --count {
                 set v [Value args $flag]
                 if {![string is entier -strict $v] || $v < 1} {
-                    return -code error -errorcode {DA CLI USAGE} "--count takes a whole number above 0, not \"$v\""
+                    return -code error -errorcode {DA CLI USAGE} "bad --count \"$v\": use a whole number above 0"
                 }
                 dict set o count $v
                 set counted 1
@@ -127,14 +126,14 @@ proc da::cli::parse {argv} {
             --sort {
                 set v [Value args $flag]
                 if {$v ni {cpu mem pid name}} {
-                    return -code error -errorcode {DA CLI USAGE} "--sort takes cpu, mem, pid, or name, not \"$v\""
+                    return -code error -errorcode {DA CLI USAGE} "bad --sort \"$v\": use cpu, mem, pid, or name"
                 }
                 dict set o sort $v
             }
             --rows {
                 set v [Value args $flag]
                 if {![string is entier -strict $v] || $v < 0} {
-                    return -code error -errorcode {DA CLI USAGE} "--rows takes a whole number, not \"$v\""
+                    return -code error -errorcode {DA CLI USAGE} "bad --rows \"$v\": use a whole number"
                 }
                 dict set o rows $v
             }
@@ -147,7 +146,7 @@ proc da::cli::parse {argv} {
         }
     }
     if {$once && $counted} {
-        return -code error -errorcode {DA CLI USAGE} "use --once or --count, not both"
+        return -code error -errorcode {DA CLI USAGE} "use one of --once and --count"
     }
     return $o
 }
@@ -175,13 +174,14 @@ proc da::cli::main {argv} {
     }
     if {[catch {Run $o} msg options]} {
         set code [dict get $options -errorcode]
-        if {[lindex $code 0] ne "DA"} {
-            # An error of the program, not of the input: keep the trace.
-            puts stderr "dark-alley: $msg"
-            if {[info exists ::env(DA_DEBUG)]} { puts stderr [dict get $options -errorinfo] }
-            return 1
-        }
+        # A source gives its own prefix in some errors.
+        regsub {^dark-alley: } $msg {} msg
         puts stderr "dark-alley: $msg"
+        # A source that does not exist and a bad filter are errors of the
+        # input, as a bad flag.
+        if {[lrange $code 0 2] eq {DA SOURCE SPEC} || [lrange $code 0 1] eq {DA FILTER}} {
+            return 2
+        }
         return 1
     }
     return $msg
@@ -191,7 +191,7 @@ proc da::cli::main {argv} {
 proc da::cli::Sampler {o} {
     set os [host_os]
     set spec [dict get $o source]
-    set source [da::sampler::resolve $spec $os [file exists /proc/stat]]
+    set source [da::sampler::resolve $spec $os [expr {![catch {file exists /proc/stat} yes] && $yes}]]
     return [da::sampler::create [list -source $source -interval [dict get $o interval]]]
 }
 

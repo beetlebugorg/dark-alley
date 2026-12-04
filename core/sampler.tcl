@@ -7,8 +7,9 @@
 #
 # The sampler runs a source each interval and gives each record to a
 # callback. In the GUI it runs in its own thread with a memory limit of
-# 32 MiB, because a sample of 2,000 processes takes about 10 ms, which is
-# more than half of a frame. The thread sends each record to the UI thread
+# 256 MiB, because a sample of 2,000 processes lasts about 40 ms, more
+# than two frames. A thread that samples 2,000 processes needs more than
+# 32 MiB in ztcl 1.0.0-beta.8. The thread sends each record to the UI thread
 # with `thread::send -async`. The CLI and the tests run it with no thread.
 #
 # This is the one file of core/ that reads the clock: the time of a record
@@ -29,16 +30,27 @@ namespace eval da::sampler {
     # The files of the core that a source needs, from the root of the app.
     variable files {
         core/record.tcl core/units.tcl core/rates.tcl core/trace.tcl
-        core/source/fake.tcl core/source/replay.tcl core/source/procfs.tcl
-        core/source/sysinfo.tcl
         core/procfs/stat.tcl core/procfs/meminfo.tcl core/procfs/diskstats.tcl
         core/procfs/netdev.tcl core/procfs/psi.tcl core/procfs/hwmon.tcl
         core/procfs/drm.tcl core/procfs/cgroup.tcl core/procfs/fdinfo.tcl
-        core/sampler.tcl
+        core/source/fake.tcl core/source/replay.tcl core/source/procfs.tcl
+        core/source/sysinfo.tcl core/sampler.tcl
     }
 
     namespace export resolve create start stop destroy step call configure \
-        interval_ok files source_name
+        interval_ok files source_name host_os
+}
+
+# da::sampler::host_os
+#
+# Returns the OS of the host: linux, macos, or windows. ztcl gives the
+# fixed value `ztcl` in tcl_platform(os), so a script reads no fact of
+# the host there. With the capability file, a file of each OS names it.
+proc da::sampler::host_os {} {
+    foreach {probe os} {/System/Library/CoreServices/SystemVersion.plist macos C:/Windows/System32 windows} {
+        if {![catch {file exists $probe} yes] && $yes} { return $os }
+    }
+    return linux
 }
 
 # da::sampler::interval_ok ms
@@ -77,7 +89,7 @@ proc da::sampler::resolve {spec {os linux} {have_proc 0}} {
         fake:* {
             set fos [string range $spec 5 end]
             if {$fos ni {linux macos windows}} {
-                return -code error -errorcode {DA SOURCE SPEC} "fake:OS takes linux, macos, or windows"
+                return -code error -errorcode {DA SOURCE SPEC} "bad source \"$spec\": use fake:linux, fake:macos, or fake:windows"
             }
             return [list da::source::fake [list -os $fos]]
         }
@@ -105,13 +117,13 @@ proc da::sampler::source_name {ns} {
 # Returns a sampler. The options are -source {NAMESPACE OPTIONS} (from
 # `resolve`), -interval MS, -on COMMAND (it gets each record as one more
 # word), -thread 0|1, -root DIR (the folder of the app, for the files of
-# the thread), and -memory BYTES (the limit of the thread, 32 MiB). The
+# the thread), and -memory BYTES (the limit of the thread, 256 MiB). The
 # source opens at once, so a bad file or a missing command is an error
 # here.
 proc da::sampler::create {options} {
     variable next
     variable S
-    set o [dict merge {-source {} -interval 1000 -on {} -thread 0 -root . -memory 33554432} $options]
+    set o [dict merge {-source {} -interval 1000 -on {} -thread 0 -root . -memory 268435456} $options]
     dict for {k v} $o {
         if {$k ni {-source -interval -on -thread -root -memory}} {
             error "da::sampler: unknown option \"$k\""
@@ -119,7 +131,7 @@ proc da::sampler::create {options} {
     }
     if {![interval_ok [dict get $o -interval]]} {
         return -code error -errorcode {DA SAMPLER INTERVAL} \
-            "the interval is from 250 ms to 60000 ms, not \"[dict get $o -interval]\""
+            "bad interval \"[dict get $o -interval]\": use 250 to 60,000 ms"
     }
     lassign [dict get $o -source] ns sopts
     set h sampler[incr next]
@@ -128,11 +140,15 @@ proc da::sampler::create {options} {
         set root [dict get $o -root]
         set tid [thread::create -preserved -memory [dict get $o -memory] {thread::wait}]
         dict set s thread $tid
-        set load {}
+        # The thread gets the text of the files: a thread of ztk reads no
+        # file of the app archive //zipfs:/app.
         foreach f [files_of $root] {
-            append load [list source $f] \n
+            set ch [open $f r]
+            chan configure $ch -encoding utf-8
+            set text [read $ch]
+            close $ch
+            thread::send $tid [list namespace eval :: $text]
         }
-        thread::send $tid $load
         set me [thread::id]
         thread::send $tid [list da::sampler::Engine::init $ns $sopts [dict get $o -interval] \
             [list thread $me [dict get $o -on]]]
@@ -212,7 +228,7 @@ proc da::sampler::call {h name args} {
 proc da::sampler::configure {h options} {
     if {[dict exists $options -interval] && ![interval_ok [dict get $options -interval]]} {
         return -code error -errorcode {DA SAMPLER INTERVAL} \
-            "the interval is from 250 ms to 60000 ms, not \"[dict get $options -interval]\""
+            "bad interval \"[dict get $options -interval]\": use 250 to 60,000 ms"
     }
     return [Run $h da::sampler::Engine::configure $options]
 }

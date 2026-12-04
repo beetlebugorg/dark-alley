@@ -55,11 +55,13 @@ proc da::tk::theme::load {path} {
         set css $::da_app_css
         ztk::style add $css
     } else {
-        ztk::style load $path
+        # `ztk::style load` reads only a file of the style folder, and the
+        # files of a bundle are in //zipfs:/app. So the text goes in.
         set f [open $path r]
         chan configure $f -encoding utf-8
         set css [read $f]
         close $f
+        ztk::style add $css
     }
     css $css
     return
@@ -114,3 +116,4 @@ proc da::tk::theme::apply {name} {
     da::tk::chart::palette [tokens]
     return [scheme]
 }
+

@@ -32,7 +32,7 @@ test filter-2.8 {name with quotes keeps the space} -body { pids {name:"web serve
 test filter-3.1 {cpu>N} -body { pids cpu>10 } -result {210 300}
 test filter-3.2 {cpu>=N} -body { pids cpu>=12.5 } -result {210 300}
 test filter-3.3 {cpu<N} -body { pids cpu<1 } -result {1 400}
-test filter-3.4 {mem>100M takes the binary suffix} -body { pids mem>100M } -result {210 300}
+test filter-3.4 {mem>100M reads the binary suffix} -body { pids mem>100M } -result {210 300}
 test filter-3.5 {mem<=1M} -body { pids mem<=1M } -result {400}
 test filter-3.6 {threads>=9} -body { pids threads>=9 } -result {210 300}
 test filter-3.7 {nice<0} -body { pids nice<0 } -result {400}
@@ -56,7 +56,7 @@ test filter-6.2 {an unknown key gives the error code DA FILTER} -body {
 test filter-6.3 {parse is stable: the same query gives the same result twice} -body {
     expr {[da::filter::parse "cpu>5 -user:me"] eq [da::filter::parse "cpu>5 -user:me"]}
 } -result 1
-test filter-6.4 {matches takes one row and a parsed query} -body {
+test filter-6.4 {matches gets one row and a parsed query} -body {
     da::filter::matches [lindex $rows 1] [da::filter::parse "db cpu>10"] kit
 } -result 1
 

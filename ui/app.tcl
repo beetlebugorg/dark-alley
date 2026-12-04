@@ -68,18 +68,14 @@ proc da::ui::Parse {argv} {
         }
     }
     if {![da::sampler::interval_ok [dict get $o interval]]} {
-        return -code error -errorcode {DA CLI USAGE} "--interval takes 250 to 60000 ms"
+        return -code error -errorcode {DA CLI USAGE} "bad --interval \"[dict get $o interval]\": use 250 to 60,000 ms"
     }
     return $o
 }
 
 # The host OS as linux, macos, or windows.
 proc da::ui::HostOs {} {
-    switch -- $::tcl_platform(platform),$::tcl_platform(os) {
-        windows,Windows\ NT - windows,* { return windows }
-        unix,Darwin { return macos }
-    }
-    return linux
+    return [da::sampler::host_os]
 }
 
 # da::ui::start argv
@@ -116,7 +112,7 @@ proc da::ui::start {argv} {
     # The source.
     set host [HostOs]
     set spec [dict get $o source]
-    if {[catch {da::sampler::resolve $spec $host [file exists /proc/stat]} source]} {
+    if {[catch {da::sampler::resolve $spec $host [expr {![catch {file exists /proc/stat} yes] && $yes}]} source]} {
         puts stderr "dark-alley: $source"
         exit 1
     }

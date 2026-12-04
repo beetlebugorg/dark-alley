@@ -16,7 +16,7 @@
 #   gpu             the process uses a GPU
 #   -term           the term does not match
 #
-# A size takes the binary suffixes K, M, G, and T: mem>100M is more than
+# A size can end in the binary suffixes K, M, G, and T: mem>100M is more than
 # 104,857,600 bytes. Quotes group text with spaces: name:"web server".
 #
 # A row is a dict with the keys pid, name, user, state, cpu (percent), mem
@@ -118,8 +118,11 @@ proc da::filter::Clause {token} {
         set token [string range $token 1 end]
     }
     if {[regexp {^([a-z_]+)(>=|<=|!=|>|<|=)(.*)$} $token -> key op value]} {
+        if {$key ni $number_keys && $key ni $text_keys} {
+            return -code error -errorcode {DA FILTER} "unknown key \"$key\": use [join [concat $text_keys $number_keys] {, }]"
+        }
         if {$key ni $number_keys} {
-            return -code error -errorcode {DA FILTER} "\"$key\" takes no comparison: use $key:TEXT"
+            return -code error -errorcode {DA FILTER} "\"$key\" has no comparison: use $key:TEXT"
         }
         return [list $neg number $key $op [Number $key $value]]
     }

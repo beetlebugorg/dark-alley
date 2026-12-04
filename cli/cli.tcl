@@ -216,7 +216,13 @@ proc da::cli::Fields {s o} {
         puts [da::record::encode {o {present l missing {d t}}} $f]
         return 0
     }
-    puts "Fields of the source [dict get $o source]:"
+    # With auto, the header names the source that auto picked.
+    set name [dict get $o source]
+    if {$name eq "auto"} {
+        set name [da::sampler::source_name [lindex [da::sampler::resolve auto [host_os] \
+            [expr {![catch {file exists /proc/stat} yes] && $yes}]] 0]]
+    }
+    puts "Fields of the source $name:"
     foreach field [dict get $f present] {
         set unit [dict get [da::record::fields] $field unit]
         puts [format "  %-9s %-6s %s" $field $unit [dict get [da::record::fields] $field doc]]

@@ -17,10 +17,12 @@ set -eu
 cd "$(dirname "$0")/.."
 
 echo "== ztcl test (no capability)"
-out=$(ztcl test)
+st=0
+out=$(ztcl test 2>&1) || st=$?
 echo "$out" | tail -n 1
-if echo "$out" | grep -q "Failed	[1-9]"; then
+if [ $st -ne 0 ] || echo "$out" | grep -q "Failed	[1-9]"; then
     echo "$out" | grep -v "Failed	0$"
+    echo "ztcl test: exit $st"
     exit 1
 fi
 

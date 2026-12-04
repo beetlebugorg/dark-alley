@@ -1,0 +1,9 @@
+Name:	db-server
+Umask:	0022
+State:	S
+Tgid:	600
+Pid:	600
+PPid:	1
+Uid:	0	0	0	0
+Gid:	0	0	0	0
+Threads:	8

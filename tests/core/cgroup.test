@@ -1,0 +1,89 @@
+# Tests of core/procfs/cgroup.tcl, and of the cgroups, the containers, and
+# the units of the procfs source (docs/dev/spec.md, section 12, item 11).
+# The fixture tree has a desktop (user@1000.service) and a host with two
+# containers (docker and libpod). Each name and id is made up.
+set dir [file dirname [info script]]
+source [file join $dir .. .. core record.tcl]
+source [file join $dir .. .. core source procfs.tcl]
+
+set fixture [file normalize [file join $dir .. data proc]]
+
+# The os_extra linux part of one sample of the fixture.
+proc linux_extra {} {
+    set h [da::source::procfs::open [list -root $::fixture]]
+    set r [da::source::procfs::sample $h]
+    da::source::procfs::close $h
+    return [dict get $r os_extra linux]
+}
+
+# --- the parsers -----------------------------------------------------------------
+
+test cgroup-1.1 {path gives the v2 path of /proc/PID/cgroup} -body {
+    list [da::procfs::cgroup::path "0::/system.slice/net-manager.service\n"] \
+        [da::procfs::cgroup::path "12:pids:/a\n1:name=systemd:/b\n0::/user.slice\n"] \
+        [da::procfs::cgroup::path "4:memory:/x\n"]
+} -result {/system.slice/net-manager.service /user.slice {}}
+
+test cgroup-1.2 {cpu_stat gives usage_usec in ns} -body {
+    list [da::procfs::cgroup::cpu_stat "usage_usec 1500\nuser_usec 1000\n"] [da::procfs::cgroup::cpu_stat ""]
+} -result {1500000 {}}
+
+test cgroup-1.3 {memory_current gives bytes} -body {
+    list [da::procfs::cgroup::memory_current "4096\n"] [da::procfs::cgroup::memory_current "max\n"]
+} -result {4096 {}}
+
+test cgroup-1.4 {io_stat sums rbytes and wbytes over the devices} -body {
+    da::procfs::cgroup::io_stat "259:0 rbytes=100 wbytes=200 rios=1 wios=2\n8:0 rbytes=5 wbytes=7 rios=1 wios=1\n"
+} -result {io_r 105 io_w 207}
+
+test cgroup-1.5 {container gives the id of docker and libpod scopes only} -body {
+    lmap p {
+        /system.slice/docker-0a1b2c3d4e5f.scope
+        /machine.slice/libpod-f00dcafe1234.scope
+        /system.slice/libpod-conmon-f00dcafe1234.scope
+        /system.slice/docker.service
+    } { da::procfs::cgroup::container $p }
+} -result {0a1b2c3d4e5f f00dcafe1234 {} {}}
+
+test cgroup-1.6 {unit gives a leaf of system.slice and of the user manager} -body {
+    lmap p {
+        /system.slice/net-manager.service
+        /user.slice/user-1000.slice/user@1000.service/app.slice/app-editor.scope
+        /user.slice/user-1000.slice/user@1000.service
+        /user.slice/user-1001.slice/session-3.scope
+        /system.slice
+        /init.scope
+    } { da::procfs::cgroup::unit $p }
+} -result {net-manager.service app-editor.scope {} {} {} {}}
+
+test cgroup-1.7 {parents gives the path and each parent to the root} -body {
+    list [da::procfs::cgroup::parents /a/b/c] [da::procfs::cgroup::parents /]
+} -result {{/a/b/c /a/b /a /} /}
+
+# --- the source ---------------------------------------------------------------------
+
+test cgroup-2.1 {each cgroup of a process and each parent is in the record} -body {
+    lsort [dict keys [dict get [linux_extra] cgroups]]
+} -result {/ /init.scope /system.slice /system.slice/docker-0a1b2c3d4e5f.scope /system.slice/libpod-f00dcafe1234.scope /system.slice/net-manager.service /user.slice /user.slice/user-1000.slice /user.slice/user-1000.slice/user@1000.service /user.slice/user-1000.slice/user@1000.service/app.slice /user.slice/user-1000.slice/user@1000.service/app.slice/app-editor.scope /user.slice/user-1000.slice/user@1000.service/app.slice/app-render.scope /user.slice/user-1001.slice /user.slice/user-1001.slice/session-3.scope}
+
+test cgroup-2.2 {a container cgroup has the counters, the unit, and the id} -body {
+    dict get [linux_extra] cgroups /system.slice/docker-0a1b2c3d4e5f.scope
+} -result {cpu_ns 12000000000 mem 600000000 io_r 4001000 io_w 5002000 procs 1 unit docker-0a1b2c3d4e5f.scope container 0a1b2c3d4e5f}
+
+test cgroup-2.3 {the count of processes of a parent has the processes of its children} -body {
+    set cg [dict get [linux_extra] cgroups]
+    lmap p {/ /system.slice /user.slice/user-1000.slice} { dict get $cg $p procs }
+} -result {9 3 3}
+
+test cgroup-2.4 {the units of the desktop and of the host} -body {
+    dict get [linux_extra] units
+} -result {docker-0a1b2c3d4e5f.scope {cpu_ns 12000000000 mem 600000000 procs 1} libpod-f00dcafe1234.scope {cpu_ns 1500000000 mem 90000000 procs 1} net-manager.service {cpu_ns 1000000000 mem 16000000 procs 1} app-editor.scope {cpu_ns 17500000000 mem 100000000 procs 1} app-render.scope {cpu_ns 14000000000 mem 500000000 procs 2}}
+
+test cgroup-2.5 {the state of a unit is missing with the reason} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    dict get [da::source::procfs::sample $h] missing units.state
+} -cleanup {
+    da::source::procfs::close $h
+} -result {the state of a unit needs D-Bus: ztcl#1417 (G5)}
+
+cleanupTests

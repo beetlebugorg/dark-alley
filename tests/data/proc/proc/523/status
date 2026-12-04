@@ -1,0 +1,9 @@
+Name:	café-ü
+Umask:	0022
+State:	S
+Tgid:	523
+Pid:	523
+PPid:	1
+Uid:	1001	1001	1001	1001
+Gid:	1001	1001	1001	1001
+Threads:	2

@@ -1,0 +1,4 @@
+usage_usec 40000000
+user_usec 20000000
+system_usec 20000000
+nr_periods 0

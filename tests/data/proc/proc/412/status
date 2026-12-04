@@ -1,0 +1,9 @@
+Name:	a b) (c
+Umask:	0022
+State:	R
+Tgid:	412
+Pid:	412
+PPid:	1
+Uid:	1000	1000	1000	1000
+Gid:	1000	1000	1000	1000
+Threads:	4

@@ -1,0 +1,14 @@
+# The project file: one app with a CLI and a GUI until ztcl#1373 closes.
+# ztcl reads it with no command run. The allow list is the union of the
+# needs of the two programs (docs/dev/spec.md, section 4).
+format   1
+kind     app
+name     dark-alley
+version  0.1.0
+tcl      9.1
+main     main.tcl
+files    {core cli ui assets}
+allow    {file channels thread event clock}
+tests    tests
+requires {}
+made-by  {ztcl 1.0.0-beta.8 tool 1}

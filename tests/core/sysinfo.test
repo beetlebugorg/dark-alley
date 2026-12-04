@@ -1,0 +1,69 @@
+# Tests of core/source/sysinfo.tcl (docs/dev/spec.md, section 12, item 48).
+# ztcl::sysinfo has not shipped (ztcl#1413, G1), so the first test checks
+# the error, and the others define a stand-in of ztcl::sysinfo::sample.
+set dir [file dirname [info script]]
+source [file join $dir .. .. core record.tcl]
+source [file join $dir .. .. core source sysinfo.tcl]
+
+testConstraint noSysinfo [expr {![llength [info commands ::ztcl::sysinfo::*]]}]
+
+test sysinfo-1.1 {open without ztcl::sysinfo is an error that names the gap} -constraints {
+    noSysinfo
+} -body {
+    catch {da::source::sysinfo::open} msg
+    set msg
+} -result {dark-alley: the sysinfo source needs ztcl::sysinfo: ztcl#1413 (G1)}
+
+# A stand-in of the module: a record of a made-up host, with the options
+# that it got.
+namespace eval ::ztcl::sysinfo {}
+proc ::ztcl::sysinfo::sample {args} {
+    return [dict create os linux host {name lantern kernel 6.12 cores 2 model x user kit} \
+        uptime 10 mem {total 100 used 40 avail 60 cached 10 swap_total 0 swap_used 0} \
+        procs {cols {pid ppid name user state cpu_ns rss vsz threads nice start} rows {{1 0 init root S 5 6 7 1 0 0}}} \
+        opts $args missing {gpus "no GPU"}]
+}
+
+test sysinfo-2.1 {a record of the module passes the checks} -body {
+    set h [da::source::sysinfo::open]
+    set r [da::source::sysinfo::sample $h]
+    dict set r t 0
+    da::record::check $r
+} -cleanup {
+    da::source::sysinfo::close $h
+} -result {}
+
+test sysinfo-2.2 {map drops a key that is not a field, and gives a reason for each absent field} -body {
+    set r [da::source::sysinfo::map [::ztcl::sysinfo::sample]]
+    list [dict exists $r opts] [dict exists $r t] [dict get $r missing]
+} -result {0 0 {gpus {no GPU} cpu {ztcl::sysinfo gave no cpu} disks {ztcl::sysinfo gave no disks} fs {ztcl::sysinfo gave no fs} net {ztcl::sysinfo gave no net} sensors {ztcl::sysinfo gave no sensors} power {ztcl::sysinfo gave no power} os_extra {ztcl::sysinfo gave no os_extra}}}
+
+test sysinfo-2.3 {configure gives -detail to the module} -body {
+    rename ::ztcl::sysinfo::sample ::ztcl::sysinfo::sample.real
+    proc ::ztcl::sysinfo::sample {args} { set ::got $args; ::ztcl::sysinfo::sample.real }
+    set h [da::source::sysinfo::open {-detail {1}}]
+    da::source::sysinfo::configure $h {-detail {1 2}}
+    da::source::sysinfo::sample $h
+    dict get $::got -detail
+} -cleanup {
+    da::source::sysinfo::close $h
+    rename ::ztcl::sysinfo::sample {}
+    rename ::ztcl::sysinfo::sample.real ::ztcl::sysinfo::sample
+} -result {1 2}
+
+test sysinfo-2.4 {fields gives the present fields and the reasons} -body {
+    set h [da::source::sysinfo::open]
+    dict get [da::source::sysinfo::fields $h] present
+} -cleanup {
+    da::source::sysinfo::close $h
+} -result {t os host uptime mem procs}
+
+test sysinfo-2.5 {configure with an unknown option is an error} -body {
+    set h [da::source::sysinfo::open]
+    catch {da::source::sysinfo::configure $h {-root /}} msg
+    set msg
+} -cleanup {
+    da::source::sysinfo::close $h
+} -result {da::source::sysinfo: unknown option "-root"}
+
+cleanupTests

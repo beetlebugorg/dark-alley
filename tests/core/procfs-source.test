@@ -1,0 +1,252 @@
+# Tests of core/source/procfs.tcl (docs/dev/spec.md, section 12, item 9).
+# The source reads the fixture tree tests/data/proc/, or a copy of it in a
+# temporary folder for a test that changes the tree, and then the real
+# /proc of the host. Each name in the fixture is made up.
+set dir [file dirname [info script]]
+source [file join $dir .. .. core record.tcl]
+source [file join $dir .. .. core source procfs.tcl]
+
+set fixture [file normalize [file join $dir .. data proc]]
+
+# A copy of the fixture tree in a new temporary folder.
+proc fixture_copy {} {
+    set tmp [file tempdir]
+    file copy $::fixture [file join $tmp root]
+    return [file join $tmp root]
+}
+
+# The row of a PID of a record, as a dict of the columns.
+proc row_of {record pid} {
+    set cols [dict get $record procs cols]
+    foreach row [dict get $record procs rows] {
+        if {[lindex $row 0] == $pid} {
+            set d [dict create]
+            foreach c $cols v $row { dict set d $c $v }
+            return $d
+        }
+    }
+    return {}
+}
+
+# The count of open channels.
+proc nchan {} { llength [chan names] }
+
+# The real /proc: `ztcl test` keeps file inside the project folder, so
+# these tests run with `ztcl --allow file,channels` on a Linux host.
+# A test that changes the tree needs a temporary folder. `ztcl test` reads
+# the project from a read-only archive and gives no temporary folder.
+testConstraint tempdir [expr {![catch {file delete [file tempdir]}]}]
+testConstraint realProc [expr {![catch {close [open /proc/stat r]}]}]
+
+# --- the fixture tree --------------------------------------------------------
+
+test source-1.1 {a record of the fixture passes the checks of the record} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    set r [da::source::procfs::sample $h]
+    dict set r t 1000
+    da::record::check $r
+} -cleanup {
+    da::source::procfs::close $h
+} -result {}
+
+test source-1.2 {a record has no t, and os is linux} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    set r [da::source::procfs::sample $h]
+    list [dict exists $r t] [dict get $r os]
+} -cleanup {
+    da::source::procfs::close $h
+} -result {0 linux}
+
+test source-1.3 {the host has the name, the kernel, the cores, the model, and the user of the app} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    dict get [da::source::procfs::sample $h] host
+} -cleanup {
+    da::source::procfs::close $h
+} -result {name lantern kernel 6.12.4-fixture cores 4 model {Made-up x86-64 CPU, 2 P cores and 2 E cores} user kit}
+
+test source-1.4 {the procs table has the base columns, then cgroup and cmd} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    dict get [da::source::procfs::sample $h] procs cols
+} -cleanup {
+    da::source::procfs::close $h
+} -result {pid ppid name user state cpu_ns rss vsz threads nice start cgroup cmd}
+
+test source-1.5 {a row has the user of the uid, the odd name, and the cgroup} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    set r [row_of [da::source::procfs::sample $h] 412]
+    dict remove $r cmd
+} -cleanup {
+    da::source::procfs::close $h
+} -result {pid 412 ppid 1 name {a b) (c} user kit state R cpu_ns 17500000000 rss 102400000 vsz 500000000 threads 4 nice 10 start 90000000000 cgroup /user.slice/user-1000.slice/user@1000.service/app.slice/app-editor.scope}
+
+test source-1.6 {a uid with no name in passwd gives the number} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    dict get [row_of [da::source::procfs::sample $h] 601] user
+} -cleanup {
+    da::source::procfs::close $h
+} -result 999
+
+test source-1.7 {cpu has kinds, freq in MHz, and the load} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    set cpu [dict get [da::source::procfs::sample $h] cpu]
+    list [dict get $cpu kinds] [dict get $cpu freq] [dict get $cpu load]
+} -cleanup {
+    da::source::procfs::close $h
+} -result {{p {0 1} e {2 3}} {4200 3900 2100 1800} {0.52 0.48 0.40}}
+
+test source-1.8 {missing gives fs, NVIDIA, and the unit state} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    dict get [da::source::procfs::sample $h] missing
+} -cleanup {
+    da::source::procfs::close $h
+} -result {fs {disk space needs statvfs: ztcl#1413 (G1)} gpus.nvidia {NVML needs ztcl#1416 (G4)} units.state {the state of a unit needs D-Bus: ztcl#1417 (G5)}}
+
+test source-1.9 {fields lists the present fields and the reasons} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    dict get [da::source::procfs::fields $h] present
+} -cleanup {
+    da::source::procfs::close $h
+} -result {t os host uptime cpu mem procs disks net gpus sensors power os_extra}
+
+test source-1.10 {the record turns into JSON and back} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    set r [da::source::procfs::sample $h]
+    dict set r t 1
+    set back [da::record::from_json [da::record::to_json $r]]
+    list [dict get $back host user] [dict get [row_of $back 523] name]
+} -cleanup {
+    da::source::procfs::close $h
+} -result {kit café-ü}
+
+# --- detail rows --------------------------------------------------------------
+
+test source-2.1 {the command line comes for the -detail PIDs only} -body {
+    set h [da::source::procfs::open [list -root $fixture -detail {412 523}]]
+    set r [da::source::procfs::sample $h]
+    lmap pid {1 412 523} { dict get [row_of $r $pid] cmd }
+} -cleanup {
+    da::source::procfs::close $h
+} -result {{} {/usr/bin/odd --name a b) (c} {/usr/bin/café -ü}}
+
+test source-2.2 {configure changes -detail, and a command line read before stays} -body {
+    set h [da::source::procfs::open [list -root $fixture -detail {412}]]
+    da::source::procfs::sample $h
+    da::source::procfs::configure $h {-detail {1}}
+    set r [da::source::procfs::sample $h]
+    lmap pid {1 412} { dict get [row_of $r $pid] cmd }
+} -cleanup {
+    da::source::procfs::close $h
+} -result {{/sbin/init splash} {/usr/bin/odd --name a b) (c}}
+
+test source-2.3 {configure has no -root} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    catch {da::source::procfs::configure $h {-root /}} msg
+    set msg
+} -cleanup {
+    da::source::procfs::close $h
+} -result {da::source::procfs: unknown option of configure "-root": -gpu, -interval, or -detail}
+
+# --- channels ------------------------------------------------------------------
+
+test source-3.1 {the channels of the processes stay open across two samples} -body {
+    set before [nchan]
+    set h [da::source::procfs::open [list -root $fixture]]
+    da::source::procfs::sample $h
+    set one [nchan]
+    da::source::procfs::sample $h
+    set two [nchan]
+    list [expr {$one - $before >= 9}] [expr {$two == $one}]
+} -cleanup {
+    da::source::procfs::close $h
+} -result {1 1}
+
+test source-3.2 {close closes each channel of the source} -body {
+    set before [nchan]
+    set h [da::source::procfs::open [list -root $fixture]]
+    da::source::procfs::sample $h
+    da::source::procfs::close $h
+    expr {[nchan] == $before}
+} -result 1
+
+test source-3.3 {a process that is gone closes its channel and leaves the table} -constraints tempdir -body {
+    set root [fixture_copy]
+    set h [da::source::procfs::open [list -root $root]]
+    da::source::procfs::sample $h
+    set one [nchan]
+    file delete -force [file join $root proc 523]
+    set r [da::source::procfs::sample $h]
+    list [expr {$one - [nchan]}] [row_of $r 523] [llength [dict get $r procs rows]]
+} -cleanup {
+    da::source::procfs::close $h
+    file delete -force [file dirname $root]
+} -result {1 {} 8}
+
+test source-3.4 {a PID that comes back with a new start reads its user again} -constraints tempdir -body {
+    set root [fixture_copy]
+    set h [da::source::procfs::open [list -root $root]]
+    da::source::procfs::sample $h
+    set f [open [file join $root proc 601 stat] w]
+    puts $f "601 (web-server) S 1 601 601 0 -1 0 0 0 0 0 1 1 0 0 20 0 1 0 99999 4096 1 0"
+    close $f
+    set f [open [file join $root proc 601 status] w]
+    puts $f "Name:\tweb-server\nUid:\t1001\t1001\t1001\t1001"
+    close $f
+    set r [row_of [da::source::procfs::sample $h] 601]
+    list [dict get $r start] [dict get $r user]
+} -cleanup {
+    da::source::procfs::close $h
+    file delete -force [file dirname $root]
+} -result {999990000000 juno}
+
+# --- errors and reasons -------------------------------------------------------
+
+test source-4.1 {open with no /proc/stat under the root is an error} -body {
+    catch {da::source::procfs::open {-root /no/such/root}} msg
+    set msg
+} -result {dark-alley: the procfs source needs /proc/stat under "/no/such/root"}
+
+test source-4.2 {open with an unknown option is an error} -body {
+    catch {da::source::procfs::open {-colour red}} msg
+    set msg
+} -result {da::source::procfs: unknown option "-colour"}
+
+test source-4.3 {a tree with no /sys gives reasons and no error} -constraints tempdir -body {
+    set root [fixture_copy]
+    file delete -force [file join $root sys]
+    set h [da::source::procfs::open [list -root $root]]
+    set r [da::source::procfs::sample $h]
+    dict set r t 0
+    list [da::record::check $r] [lsort [dict keys [dict get $r missing]]] \
+        [dict exists $r sensors] [dict exists $r gpus] [dict exists $r cpu freq]
+} -cleanup {
+    da::source::procfs::close $h
+    file delete -force [file dirname $root]
+} -result {{} {cpu.freq fs gpus gpus.nvidia os_extra.cgroups os_extra.units power power.battery power.energy sensors} 0 0 0}
+
+# --- the real /proc -------------------------------------------------------------
+
+test source-5.1 {a record of the real /proc passes the checks, twice} -constraints realProc -body {
+    set h [da::source::procfs::open {-detail {1}}]
+    set a [da::source::procfs::sample $h]
+    set b [da::source::procfs::sample $h]
+    dict set a t 0
+    dict set b t 1000
+    list [da::record::check $a] [da::record::check $b] \
+        [expr {[llength [dict get $b procs rows]] > 0}] [dict get $b os]
+} -cleanup {
+    da::source::procfs::close $h
+} -result {{} {} 1 linux}
+
+test source-5.2 {the real /proc has a reason for each field it lacks} -constraints realProc -body {
+    set h [da::source::procfs::open]
+    set r [da::source::procfs::sample $h]
+    set out {}
+    foreach f {uptime cpu mem procs disks net gpus sensors power os_extra} {
+        if {![dict exists $r $f] && ![dict exists $r missing $f]} { lappend out $f }
+    }
+    set out
+} -cleanup {
+    da::source::procfs::close $h
+} -result {}
+
+cleanupTests

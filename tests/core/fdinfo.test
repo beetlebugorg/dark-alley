@@ -1,0 +1,110 @@
+# Tests of core/procfs/fdinfo.tcl, and of the fdinfo scan of the procfs
+# source (docs/dev/spec.md, section 12, item 12). The keys are the ones of
+# i915, xe, and amdgpu. Each name is made up.
+set dir [file dirname [info script]]
+source [file join $dir .. .. core record.tcl]
+source [file join $dir .. .. core source procfs.tcl]
+
+set fixture [file normalize [file join $dir .. data proc]]
+
+# The text of a file of the fixture tree.
+proc fixture {path} {
+    set c [open [file join $::fixture $path] r]
+    set text [read $c]
+    close $c
+    return $text
+}
+
+set xe "drm-driver:\txe\ndrm-client-id:\t9\ndrm-pdev:\t0000:00:02.0\ndrm-total-vram0:\t2048 KiB\ndrm-cycles-rcs:\t1000\ndrm-total-cycles-rcs:\t50000\ndrm-cycles-bcs:\t200\ndrm-total-cycles-bcs:\t50000\n"
+
+# The fd links of the fixture are symbolic links. `ztcl test` reads the
+# project from an archive that keeps no link, so the scan tests then skip.
+testConstraint fdLinks [expr {![catch {file readlink [file join $fixture proc 700 fd 3]}]}]
+
+# --- parse --------------------------------------------------------------------------
+
+test fdinfo-1.1 {parse reads amdgpu: engines in ns and the older drm-memory keys} -body {
+    da::procfs::fdinfo::parse [fixture proc/700/fdinfo/3]
+} -result {driver amdgpu pdev 0000:03:00.0 client 17 engines {gfx 5000000000 compute 1000000000 dec 0} mem 276824064}
+
+test fdinfo-1.2 {parse reads i915: drm-total in MiB, and skips the capacity keys} -body {
+    da::procfs::fdinfo::parse [fixture proc/701/fdinfo/5]
+} -result {driver i915 pdev 0000:00:02.0 client 42 engines {render 3000000000 copy 0 video 500000000 video-enhance 0} mem 16777216}
+
+test fdinfo-1.3 {parse reads xe: cycles and total cycles in place of ns} -body {
+    da::procfs::fdinfo::parse $xe
+} -result {driver xe pdev 0000:00:02.0 client 9 engines {} mem 2097152 cycles 1200 total_cycles 100000}
+
+test fdinfo-1.4 {parse of a file that is not of a GPU is empty} -body {
+    da::procfs::fdinfo::parse [fixture proc/700/fdinfo/0]
+} -result {}
+
+# --- merge ---------------------------------------------------------------------------
+
+test fdinfo-2.1 {merge counts a client id once, for the first PID} -body {
+    set a [da::procfs::fdinfo::parse [fixture proc/700/fdinfo/3]]
+    da::procfs::fdinfo::merge [list 700 $a 700 $a 900 $a]
+} -result {0000:03:00.0 {700 {mem 276824064 busy_ns 6000000000}}}
+
+test fdinfo-2.2 {merge sums two clients of one process, and groups by card} -body {
+    set a [da::procfs::fdinfo::parse [fixture proc/700/fdinfo/3]]
+    set b [dict replace $a client 18]
+    set i [da::procfs::fdinfo::parse [fixture proc/701/fdinfo/5]]
+    da::procfs::fdinfo::merge [list 700 $a 700 $b 701 $i]
+} -result {0000:03:00.0 {700 {mem 553648128 busy_ns 12000000000}} 0000:00:02.0 {701 {mem 16777216 busy_ns 3500000000}}}
+
+test fdinfo-2.3 {merge gives cycles for xe} -body {
+    da::procfs::fdinfo::merge [list 5 [da::procfs::fdinfo::parse $xe]]
+} -result {0000:00:02.0 {5 {mem 2097152 cycles 1200 total_cycles 100000}}}
+
+# --- the scan of the source -------------------------------------------------------------
+
+# Counts the scans of a source while the script runs.
+proc count_scans {script} {
+    set ::scans 0
+    rename da::source::procfs::Fdinfo da::source::procfs::Fdinfo.real
+    proc da::source::procfs::Fdinfo {args} {
+        incr ::scans
+        tailcall da::source::procfs::Fdinfo.real {*}$args
+    }
+    try {
+        uplevel 1 $script
+    } finally {
+        rename da::source::procfs::Fdinfo {}
+        rename da::source::procfs::Fdinfo.real da::source::procfs::Fdinfo
+    }
+    return $::scans
+}
+
+test fdinfo-3.1 {with -gpu 1, the cards have the processes of the scan} -constraints fdLinks -body {
+    set h [da::source::procfs::open [list -root $fixture -gpu 1]]
+    set g [dict get [da::source::procfs::sample $h] gpus]
+    list [dict get $g card0 procs] [dict get $g card1 procs]
+} -cleanup {
+    da::source::procfs::close $h
+} -result {{700 {mem 276824064 busy_ns 6000000000}} {701 {mem 16777216 busy_ns 3500000000}}}
+
+test fdinfo-3.2 {at -interval 500 the scan runs once in 4 samples} -body {
+    set h [da::source::procfs::open [list -root $fixture -gpu 1 -interval 500]]
+    count_scans { for {set i 0} {$i < 9} {incr i} { da::source::procfs::sample $h } }
+} -cleanup {
+    da::source::procfs::close $h
+} -result 3
+
+test fdinfo-3.3 {at -interval 2000 the scan runs at each sample} -body {
+    set h [da::source::procfs::open [list -root $fixture -gpu 1 -interval 2000]]
+    count_scans { for {set i 0} {$i < 3} {incr i} { da::source::procfs::sample $h } }
+} -cleanup {
+    da::source::procfs::close $h
+} -result 3
+
+test fdinfo-3.4 {with -gpu 0 the scan does not run, and configure turns it on} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    set n [count_scans { da::source::procfs::sample $h }]
+    da::source::procfs::configure $h {-gpu 1}
+    lappend n [count_scans { da::source::procfs::sample $h }]
+} -cleanup {
+    da::source::procfs::close $h
+} -result {0 1}
+
+cleanupTests

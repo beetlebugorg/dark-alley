@@ -1,0 +1,16 @@
+# Files of a test run, logs, and build output.
+*.tmp*
+*.log
+build/
+_site/
+# The pictures of the docs come from tools/shots.tcl at the docs build.
+docs/images/
+*.png
+# Traces of --record, but for the fixtures of the tests.
+*.jsonl
+!tests/data/**/*.jsonl
+# The app bundles and the web build.
+*.app
+*.apk
+*.wasm
+*.exe

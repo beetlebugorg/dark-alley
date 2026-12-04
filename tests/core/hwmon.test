@@ -1,0 +1,118 @@
+# Tests of core/procfs/hwmon.tcl and core/procfs/drm.tcl, and of the
+# sensors, the battery, RAPL, and the cards of the procfs source
+# (docs/dev/spec.md, section 12, item 10). Each name is made up.
+set dir [file dirname [info script]]
+source [file join $dir .. .. core record.tcl]
+source [file join $dir .. .. core source procfs.tcl]
+
+set fixture [file normalize [file join $dir .. data proc]]
+
+# The dict {FILE TEXT ...} of the files of a folder of the fixture tree.
+proc folder {path} {
+    set out [dict create]
+    foreach f [glob -nocomplain -types f -directory [file join $::fixture $path] -tails *] {
+        set c [open [file join $::fixture $path $f] r]
+        dict set out $f [read $c]
+        close $c
+    }
+    return $out
+}
+
+# --- hwmon and thermal ---------------------------------------------------------
+
+test hwmon-1.1 {sensors gives each temperature with its label} -body {
+    da::procfs::hwmon::sensors coretemp [folder sys/class/hwmon/hwmon0]
+} -result {coretemp-temp1 {kind temp value 52000 unit mC label {Package id 0}} coretemp-temp2 {kind temp value 49000 unit mC label {Core 0}}}
+
+test hwmon-1.2 {sensors gives fans, with a label of the chip when no file has one} -body {
+    da::procfs::hwmon::sensors nct6798 [folder sys/class/hwmon/hwmon2]
+} -result {nct6798-fan1 {kind fan value 912 unit rpm label {CPU fan}} nct6798-fan2 {kind fan value 0 unit rpm label {nct6798 fan2}}}
+
+test hwmon-1.3 {sensors gives a power of uW in mW, the average before the input} -body {
+    da::procfs::hwmon::sensors gpu {power1_average 87000000 power1_input 90000000 power1_label PPT}
+} -result {gpu-power1 {kind power value 87000 unit mW label PPT}}
+
+test hwmon-1.4 {sensors skips a value that is not a number} -body {
+    da::procfs::hwmon::sensors x {temp1_input "\n" temp2_input "n/a"}
+} -result {}
+
+test hwmon-1.5 {thermal gives the temperature of a zone, with its type as the label} -body {
+    da::procfs::hwmon::thermal thermal_zone0 [folder sys/class/thermal/thermal_zone0]
+} -result {thermal_zone0 {kind temp value 45000 unit mC label acpitz}}
+
+# --- battery and RAPL -------------------------------------------------------------
+
+test hwmon-2.1 {battery gives the percent, the state, and the power} -body {
+    da::procfs::hwmon::battery [folder sys/class/power_supply/BAT0]
+} -result {pct 81 state discharging power_mw 7250}
+
+test hwmon-2.2 {battery computes the power of the current and the voltage} -body {
+    da::procfs::hwmon::battery {type Battery status {Not charging} current_now 500000 voltage_now 12000000}
+} -result {state not_charging power_mw 6000}
+
+test hwmon-2.3 {battery of a supply that is not a battery is empty} -body {
+    da::procfs::hwmon::battery [folder sys/class/power_supply/AC]
+} -result {}
+
+test hwmon-2.4 {energy gives uj, max_uj, and the name} -body {
+    da::procfs::hwmon::energy [folder sys/class/powercap/intel-rapl:0]
+} -result {uj 123456789 max_uj 262143328850 name package-0}
+
+# --- drm -------------------------------------------------------------------------
+
+test hwmon-3.1 {card gives an AMD card with busy, memory, temperature, and power} -body {
+    da::procfs::drm::card [folder sys/class/drm/card0/device] \
+        [folder sys/class/drm/card0/device/hwmon/hwmon3]
+} -result {name {amdgpu 0x73bf} vendor amd pdev 0000:03:00.0 busy_pct 37 mem_used 1288490188 mem_total 17163091968 temp_mc 61000 power_mw 87000}
+
+test hwmon-3.2 {card gives an Intel card with the name and the PCI slot only} -body {
+    da::procfs::drm::card [folder sys/class/drm/card1/device] {}
+} -result {name {i915 0x46a6} vendor intel pdev 0000:00:02.0}
+
+test hwmon-3.3 {uevent reads KEY=VALUE lines} -body {
+    da::procfs::drm::uevent "DRIVER=amdgpu\nPCI_SLOT_NAME=0000:03:00.0\n"
+} -result {DRIVER amdgpu PCI_SLOT_NAME 0000:03:00.0}
+
+# --- the source -------------------------------------------------------------------
+
+test hwmon-4.1 {the source gives the sensors of hwmon and of the thermal zones} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    dict keys [dict get [da::source::procfs::sample $h] sensors]
+} -cleanup {
+    da::source::procfs::close $h
+} -result {coretemp-temp1 coretemp-temp2 nvme-temp1 nct6798-fan1 nct6798-fan2 thermal_zone0}
+
+test hwmon-4.2 {the source gives the battery and the RAPL counters} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    dict get [da::source::procfs::sample $h] power
+} -cleanup {
+    da::source::procfs::close $h
+} -result {battery {pct 81 state discharging power_mw 7250} energy {package-0 {uj 123456789 max_uj 262143328850} core {uj 23456789 max_uj 262143328850}}}
+
+test hwmon-4.3 {the source gives the cards, and skips a connector folder} -body {
+    set h [da::source::procfs::open [list -root $fixture]]
+    set g [dict get [da::source::procfs::sample $h] gpus]
+    list [dict keys $g] [dict get $g card0 busy_pct] [dict exists $g card0 procs]
+} -cleanup {
+    da::source::procfs::close $h
+} -result {{card0 card1} 37 0}
+
+test hwmon-4.4 {energy_uj with no read right gives the reason and no error} -body {
+    # A read of energy_uj fails as for a user with no udev rule.
+    rename da::source::procfs::ReadOnce da::source::procfs::ReadOnce.real
+    proc da::source::procfs::ReadOnce {path} {
+        if {[string match *energy_uj $path]} {
+            error "couldn't open \"$path\": permission denied" "" {POSIX EACCES {permission denied}}
+        }
+        tailcall da::source::procfs::ReadOnce.real $path
+    }
+    set h [da::source::procfs::open [list -root $fixture]]
+    set r [da::source::procfs::sample $h]
+    list [dict get $r missing power.energy] [dict exists $r power energy] [dict get $r power battery pct]
+} -cleanup {
+    da::source::procfs::close $h
+    rename da::source::procfs::ReadOnce {}
+    rename da::source::procfs::ReadOnce.real da::source::procfs::ReadOnce
+} -result {{energy_uj needs read access: a udev rule (docs/platforms/linux.md)} 0 81}
+
+cleanupTests

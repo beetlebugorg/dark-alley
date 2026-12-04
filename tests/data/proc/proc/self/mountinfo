@@ -1,0 +1,9 @@
+22 27 0:21 / /proc rw,relatime - proc proc rw
+23 27 0:22 / /sys rw,relatime - sysfs sysfs rw
+27 1 259:2 / / rw,relatime - ext4 /dev/nvme0n1p2 rw
+28 27 259:3 / /home rw,relatime - ext4 /dev/nvme0n1p3 rw
+29 27 259:1 / /boot/efi rw,relatime - vfat /dev/nvme0n1p1 rw
+30 27 0:25 / /run rw,nosuid - tmpfs tmpfs rw
+31 27 0:26 / /sys/fs/cgroup rw - cgroup2 cgroup2 rw
+32 27 0:40 / /var/lib/docker/overlay2/x/merged rw - overlay overlay rw
+33 27 8:1 / /mnt/my\040disk rw,relatime shared:5 - ext4 /dev/sda1 rw

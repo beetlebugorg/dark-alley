@@ -45,7 +45,19 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - if: matrix.os == 'windows'
+        run: git config --global core.protectNTFS false
+      - if: matrix.os != 'windows'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - if: matrix.os == 'windows'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # A path of Windows has no ":": leave out the RAPL folders of the fixture.
+          # git reads them into the index only with core.protectNTFS false.
+          sparse-checkout: |
+            /*
+            !/tests/data/proc/sys/class/powercap/
+          sparse-checkout-cone-mode: false
 
       # The release archives of ztcl and ztk, each checked against the
       # SHA256SUMS of its release. Windows has a .zip, the others a .tar.gz.
@@ -101,7 +113,8 @@ jobs:
             build/dark-alley --once --json > "$RUNNER_TEMP/once.json"
             test -s "$RUNNER_TEMP/once.json"
           else
-            gap=$(case "$OS" in macos) echo ztcl#1414 ;; windows) echo ztcl#1415 ;; esac)
+            # bash 3.2 of macOS cannot read a case inside $( ).
+            case "$OS" in macos) gap=ztcl#1414 ;; windows) gap=ztcl#1415 ;; esac
             if build/dark-alley --once --json 2> "$RUNNER_TEMP/err.txt"; then
               echo "::error::a source read this $OS machine; update this step"; exit 1
             fi

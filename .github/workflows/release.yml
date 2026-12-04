@@ -75,9 +75,22 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - if: matrix.target == 'x86_64-windows'
+        run: git config --global core.protectNTFS false
+      - if: matrix.target != 'x86_64-windows'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ env.TAG }}
+      - if: matrix.target == 'x86_64-windows'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ env.TAG }}
+          # A path of Windows has no ":": leave out the RAPL folders of the fixture.
+          # git reads them into the index only with core.protectNTFS false.
+          sparse-checkout: |
+            /*
+            !/tests/data/proc/sys/class/powercap/
+          sparse-checkout-cone-mode: false
       - name: Get ztcl and ztk
         env:
           T: ${{ matrix.zt }}

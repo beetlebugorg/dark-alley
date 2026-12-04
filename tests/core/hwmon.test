@@ -7,6 +7,10 @@ source [file join $dir .. .. core source procfs.tcl]
 
 set fixture [file normalize [file join $dir .. data proc]]
 
+# A path of Windows has no ":", so the checkout of Windows leaves out the
+# RAPL folders (intel-rapl:0) of the fixture, and their tests skip there.
+testConstraint rapl [expr {$::tcl_platform(platform) ne "windows"}]
+
 # The dict {FILE TEXT ...} of the files of a folder of the fixture tree.
 proc folder {path} {
     set out [dict create]
@@ -54,7 +58,7 @@ test hwmon-2.3 {battery of a supply that is not a battery is empty} -body {
     da::procfs::hwmon::battery [folder sys/class/power_supply/AC]
 } -result {}
 
-test hwmon-2.4 {energy gives uj, max_uj, and the name} -body {
+test hwmon-2.4 {energy gives uj, max_uj, and the name} -constraints rapl -body {
     da::procfs::hwmon::energy [folder sys/class/powercap/intel-rapl:0]
 } -result {uj 123456789 max_uj 262143328850 name package-0}
 
@@ -82,7 +86,7 @@ test hwmon-4.1 {the source gives the sensors of hwmon and of the thermal zones} 
     da::source::procfs::close $h
 } -result {coretemp-temp1 coretemp-temp2 nvme-temp1 nct6798-fan1 nct6798-fan2 thermal_zone0}
 
-test hwmon-4.2 {the source gives the battery and the RAPL counters} -body {
+test hwmon-4.2 {the source gives the battery and the RAPL counters} -constraints rapl -body {
     set h [da::source::procfs::open [list -root $fixture]]
     dict get [da::source::procfs::sample $h] power
 } -cleanup {
@@ -97,7 +101,7 @@ test hwmon-4.3 {the source gives the cards, and skips a connector folder} -body 
     da::source::procfs::close $h
 } -result {{card0 card1} 37 0}
 
-test hwmon-4.4 {energy_uj with no read right gives the reason and no error} -body {
+test hwmon-4.4 {energy_uj with no read right gives the reason and no error} -constraints rapl -body {
     # A read of energy_uj fails as for a user with no udev rule.
     rename da::source::procfs::ReadOnce da::source::procfs::ReadOnce.real
     proc da::source::procfs::ReadOnce {path} {

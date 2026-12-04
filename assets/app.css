@@ -241,6 +241,8 @@ Label.state.closed { color: var(--faint); }
 Label.state.open { color: var(--ok); }
 Label.state.denied { color: var(--bad); }
 Label.kind { font-family: "JetBrains Mono"; font-size: 10px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+/* A cell of a fixed width for a tag, as wide as "VideoProcessing". */
+Frame.tagcell { display: flex; min-width: 112px; }
 Label.chip { font-family: "JetBrains Mono"; font-size: 10px; border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 4px; background-color: var(--bg); }
 Label.chip.none { color: var(--faint); border-color: var(--border); }
 Label.chip.tls { color: var(--ok); border-color: var(--ok); }

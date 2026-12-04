@@ -74,4 +74,4 @@ Windows has no TERM signal. The title of the confirm dialog is "End process PID?
 
 ## Bundle
 
-`tools/bundle.sh` makes the program file `dark-alley.exe` on Windows (ticket 49). The release has it in `dark-alley-VERSION-x86_64-windows.zip`.
+`tools/bundle.sh` makes the archive of Windows on Windows (ticket 49). `dark-alley-VERSION-x86_64-windows.zip` has `dark-alley.exe`, the GUI with no console window, and `dark-alley-cli.exe`, the CLI.

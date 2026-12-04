@@ -1,4 +1,8 @@
-/* The look of Dark Alley (docs/dev/spec.md, sections 1 and 3.5).
+/* What this shows: one stylesheet of tokens and flex classes for dark and light.
+   APIs: ztk::style, :root tokens, flex, class selectors, :selected.
+   Platforms: each with ztk.
+
+   The look of Dark Alley (docs/dev/spec.md, sections 1 and 3.5).
    The tokens and the layout come from the observe mock-up of ztk
    (examples/observe-mock/app.css, BSD-2-Clause, the ztk authors): warm
    paper and ink blue in light, warm dark and pale ink in dark. The

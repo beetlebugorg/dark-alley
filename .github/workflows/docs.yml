@@ -84,9 +84,15 @@ jobs:
           cp build/shots/*.png docs/images/
 
       # The app in the page of docs/try.md: the web build of ztk with the
-      # fake source.
+      # fake source. The release of ztk 1.0.0-beta.8 has no ztk.wasm, so
+      # the step skips with a notice until a release has one.
       - name: Web build
-        run: tools/bundle.sh wasm
+        run: |
+          if [ -f "${ZTK_WASM:-$(dirname "$(command -v ztk)")/../web/ztk.wasm}" ]; then
+            tools/bundle.sh wasm
+          else
+            echo "::notice::No ztk.wasm in this ztk release: docs/try.md has no web build."
+          fi
 
       - name: API map
         run: ztcl --allow file,channels --tclsh tools/apimap.tcl

@@ -14,3 +14,6 @@ docs/images/
 *.apk
 *.wasm
 *.exe
+dist/
+# Made at the docs build by tools/apimap.tcl.
+docs/api-map.md

@@ -1,6 +1,9 @@
-# main.tcl: the GUI when Tk is present, else the CLI.
-# One project, two programs (docs/dev/spec.md, section 3.7).
+# What this shows: one project that is a GUI when Tk is present and a CLI when it is not.
+# APIs: info commands, info script, source, uplevel, exit.
+# Platforms: each.
 # SPDX-License-Identifier: MIT
+
+# One project, two programs (docs/dev/spec.md, section 3.7).
 
 namespace eval da {
     # The folder of the app. The web build has no `file normalize`, and

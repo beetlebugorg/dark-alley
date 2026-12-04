@@ -12,8 +12,8 @@ The scripts of the build, the tests, the docs, and the release. A script runs fr
 | `perf.sh` | 39 | Starts 2,000 `sleep` processes, runs the app, and prints its own CPU, its RSS, the time of a sample, and the frame p99. `--sample` times a sample only. |
 | `apimap.tcl` | 44 | Makes `docs/api-map.md` from the headers of the files at the docs build. `--check` checks that each area of `api-areas.txt` has a file. |
 | `api-areas.txt` | 44 | Lists the API areas of section 10 of the spec that must have a file. |
-| `bundle.sh` | 49 | Makes the bundle of one target: a program file for Linux and Windows, the `.app` of macOS, and the web build. |
-| `icon.tcl` | 41 | Makes the PNG icon of 1024 x 1024 pixels from `brand/mark.svg` at build time. |
+| `bundle.sh` | 49 | Makes the release archives of one target in `dist/`: the CLI and the GUI for Linux and Windows, the CLI and the `.app` for macOS. `bundle.sh wasm` makes the web build, with the `ztk.wasm` of `ZTK_WASM`. |
+| `icon.tcl` | 41 | Makes `build/icon.png`, the icon of 1024 x 1024 pixels, from `brand/mark.svg`. `icon.tcl 256` makes `build/icon-256.png` for Windows. |
 
 ## Rules
 

@@ -98,4 +98,4 @@ ztk --allow thread,event main.tcl
 ztcl build
 ```
 
-`ztcl build` makes `build/dark-alley`, the CLI with the capabilities of `ztcl.project`. `tools/bundle.sh` makes the bundles of a release: a program file for x86-64 and for arm64 (ticket 49).
+`ztcl build` makes `build/dark-alley`, the CLI with the capabilities of `ztcl.project`. `tools/bundle.sh` makes the archives of a release for x86-64 and for arm64 (ticket 49). `dark-alley-VERSION-x86_64-linux.tar.gz` has `dark-alley`, the CLI, and `dark-alley-gui`, the GUI with its `.desktop` file and icon. Neither needs ztcl or ztk on the machine.

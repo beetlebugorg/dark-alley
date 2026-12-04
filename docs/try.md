@@ -1,6 +1,6 @@
 # Try it
 
-This page runs Dark Alley in the browser, with the web build of ztk and the made-up source `fake`. A page has no `/proc` to read, so each number on this page comes from the seed of the fake source. The docs build makes the web build with `tools/bundle.sh wasm`.
+This page runs Dark Alley in the browser, with the web build of ztk and the made-up source `fake`. A page has no `/proc` to read, so each number on this page comes from the seed of the fake source. The docs build makes the web build with `tools/bundle.sh wasm`, from the `ztk.wasm` of ztk. The release of ztk 1.0.0-beta.8 has no `ztk.wasm`, so until a release has one, this page has no app and the commands below run the same app on your computer.
 
 ## The keys
 

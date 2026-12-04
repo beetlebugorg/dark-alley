@@ -1,0 +1,23 @@
+# The API areas of section 10 of docs/dev/spec.md. Each line is an area,
+# a bar, and the files that show it. tools/apimap.tcl --check fails when
+# a file is absent or a .tcl or .css file has no header. A line that
+# starts with # is a comment.
+Files of the host: /proc, /sys, held channels | core/source/procfs.tcl
+Text parsing: scan, split, string | core/procfs/stat.tcl
+Threads and thread::send -async | core/sampler.tcl
+Limits of a thread | core/sampler.tcl
+JSON lines | core/trace.tcl
+ztcl::sysinfo | core/source/sysinfo.tcl
+Signals | core/actions.tcl
+Flex layout and the stylesheet | assets/app.css ui/tk/window.tcl
+Dark and light | ui/tk/theme.tcl
+Canvas charts | ui/tk/charts.tcl
+A large table: ttk::treeview | ui/tk/views/procs.tcl
+ttk::panedwindow, the detail pane | ui/tk/window.tcl
+Keys and the palette | ui/tk/palette.tcl
+A confirm dialog | ui/tk/confirm.tcl
+The event loop: after | ui/app.tcl
+View models | ui/model/procs.tcl
+Headless tests | tests/tk/run.tcl
+Capabilities | ztcl.project docs/guides/sandbox.md
+One project, a GUI and a CLI | main.tcl

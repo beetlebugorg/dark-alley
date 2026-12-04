@@ -139,6 +139,13 @@ proc da::tk::detail::render {ctx} {
         gpu [expr {[dict get $row gpu] eq "" ? "" : [da::units::pct [dict get $row gpu] 1]}]] {
         $p.kv.$id.v configure -text [expr {$v eq "" ? "-" : $v}]
     }
+    # cgroups, systemd units, and containers are facts of Linux, so the
+    # pane of another OS leaves them out (da#65). The OS of a run stays
+    # the same, so the rows stay out.
+    if {[dict get $ctx os] ne "linux"} {
+        foreach id {cgroup unit container} { flex forget $p.kv.$id }
+        flex forget $p.parts.cgroup
+    }
     set on [dict get $ctx actions]
     foreach b {term kill} { $p.act.$b configure -state [expr {$on ? "normal" : "disabled"}] }
     if {[dict get $ctx os] eq "windows"} {

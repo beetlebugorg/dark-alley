@@ -74,4 +74,4 @@ The output above is the last part of the output of `fields`.
 
 ## Bundle
 
-`tools/bundle.sh` makes the `.app` of macOS on a Mac (ticket 49). The release has it in `dark-alley-VERSION-aarch64-macos-app.tar.gz`.
+`tools/bundle.sh` makes the archives of macOS on a Mac (ticket 49). `dark-alley-VERSION-aarch64-macos-app.tar.gz` has `Dark Alley.app`, and `dark-alley-VERSION-aarch64-macos.tar.gz` has `dark-alley`, the CLI. With no source for macOS yet, the `.app` opens with a card that names the gap.

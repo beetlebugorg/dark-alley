@@ -30,7 +30,7 @@ On a Mac with Apple silicon:
 1. `ztcl --allow file,channels,clock,event --tclsh main.tcl` with no source stops with a message that names ztcl#1414 (G2), and exits with 1.
 2. `ztk --allow thread,event main.tcl --source fake:macos` opens the window. The OS tab is "macOS", with thermal pressure, the P and E clusters, and the energy impact.
 3. Light and dark of the system: with the theme Auto, a change of the appearance of macOS changes the colors of the window.
-4. The `.app` of `dark-alley-VERSION-aarch64-macos-app.tar.gz` opens from the Finder.
+4. The `.app` of `dark-alley-VERSION-aarch64-macos-app.tar.gz` opens from the Finder, with the card "No source reads this machine yet" that names ztcl#1414 (G2).
 
 ## Windows, by hand (ticket 52)
 

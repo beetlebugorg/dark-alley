@@ -38,7 +38,7 @@ proc da::tk::timeline::build {path} {
 #
 # Draws the lines of the ring: CPU in percent and memory as a fraction of
 # its range. BEHIND is the count of samples behind live. STATE is live,
-# paused, or lost.
+# paused, lost, or none.
 proc da::tk::timeline::render {path cpu mem behind state time live interval} {
     variable n
     set n [llength $cpu]
@@ -53,6 +53,11 @@ proc da::tk::timeline::render {path cpu mem behind state time live interval} {
     }
     $path.h.time configure -text $time
     switch -- $state {
+        none {
+            $path.h.state configure -text "○ NO SOURCE"
+            ztk::class $path.h.state set pill lost
+            ztk::class $path set timeline
+        }
         lost {
             $path.h.state configure -text "× SOURCE LOST  ·  last sample at $time"
             ztk::class $path.h.state set pill lost

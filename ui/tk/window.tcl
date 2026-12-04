@@ -204,6 +204,12 @@ proc da::tk::render_toolbar {bar state theme} {
             .app.bar.pause configure -text "▶  Resume"
             ztk::class .app.bar.pause add paused
         }
+        none {
+            .app.bar.status configure -text "○ No source"
+            ztk::class .app.bar.status set pill lost
+            .app.bar.pause configure -text "‖  Pause"
+            ztk::class .app.bar.pause remove paused
+        }
         lost {
             .app.bar.status configure -text "× Source lost"
             ztk::class .app.bar.status set pill lost

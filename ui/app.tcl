@@ -34,6 +34,8 @@ namespace eval da::ui {
     variable source_label ""
     variable prev ""
     variable lost ""
+    # The reason when no source reads this machine (a gap of section 11).
+    variable gap ""
     variable pending 0
     variable os linux
     variable hint_timer ""
@@ -112,12 +114,19 @@ proc da::ui::start {argv} {
     # The source.
     set host [HostOs]
     set spec [dict get $o source]
-    if {[catch {da::sampler::resolve $spec $host [expr {![catch {file exists /proc/stat} yes] && $yes}]} source]} {
-        puts stderr "dark-alley: $source"
-        exit 1
+    # A machine with no source opens the window with the card of the gap,
+    # because a start from a launcher shows no stderr (section 9).
+    variable gap
+    if {[catch {da::sampler::resolve $spec $host [expr {![catch {file exists /proc/stat} yes] && $yes}]} source opts]} {
+        if {[dict get $opts -errorcode] ne {DA SOURCE GAP}} {
+            puts stderr "dark-alley: $source"
+            exit 1
+        }
+        set gap $source
+        set source {}
     }
-    set source_label $spec
-    if {$spec eq "auto"} { set source_label [da::sampler::source_name [lindex $source 0]] }
+    set source_label [expr {$gap ne "" ? "none" : $spec}]
+    if {$gap eq "" && $spec eq "auto"} { set source_label [da::sampler::source_name [lindex $source 0]] }
     set os [expr {[dict exists [lindex $source 1] -os] ? [dict get [lindex $source 1] -os] : $host}]
 
     wm title . "Dark Alley"
@@ -143,6 +152,13 @@ proc da::ui::start {argv} {
     dict set session back {}
     set ring [da::ring::create]
 
+    if {$gap ne ""} {
+        ShowView
+        update idletasks
+        Render
+        if {[dict get $o test] ne ""} { uplevel #0 [list source [dict get $o test]] }
+        return
+    }
     set freeze [dict get $o freeze]
     set threaded [expr {$freeze eq "" && [llength [info commands ::thread::create]]}]
     if {[catch {da::sampler::create [list -source $source -interval [dict get $o interval] \
@@ -266,11 +282,17 @@ proc da::ui::Render {} {
     variable o
     variable visible
     set pending 0
-    set state [expr {$lost ne "" ? "lost" : ([dict get $session paused] ? "paused" : "live")}]
+    variable gap
+    set state [expr {$gap ne "" ? "none" : $lost ne "" ? "lost" : ([dict get $session paused] ? "paused" : "live")}]
     da::tk::render_toolbar [dict create title "Dark Alley" sub "source $source_label" status $state] \
         $state [dict get $session theme]
     if {[da::ring::size $ring] == 0} {
-        da::tk::states::show [expr {$lost ne "" ? "lost" : "waiting"}] $lost
+        if {$gap ne ""} {
+            da::tk::timeline::render .app.tl {} {} 0 none "" "" [dict get $o interval]
+            da::tk::states::show nosource $gap
+        } else {
+            da::tk::states::show [expr {$lost ne "" ? "lost" : "waiting"}] $lost
+        }
         return
     }
     set ctx [Context]
@@ -486,7 +508,7 @@ proc da::ui::intent {name args} {
         }
         interval {
             set ms [lindex $args 0]
-            da::sampler::configure $sampler [list -interval $ms]
+            if {$sampler ne ""} { da::sampler::configure $sampler [list -interval $ms] }
             dict set o interval $ms
         }
         action {

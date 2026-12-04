@@ -10,7 +10,7 @@ set fixture [file normalize [file join $dir .. data proc]]
 
 # A path of Windows has no ":", so the checkout of Windows leaves out the
 # RAPL folders (intel-rapl:0) of the fixture, and their tests skip there.
-testConstraint rapl [expr {$::tcl_platform(platform) ne "windows"}]
+testConstraint rapl [file isdirectory [file join $fixture sys class powercap]]
 
 # A copy of the fixture tree in a new temporary folder.
 proc fixture_copy {} {

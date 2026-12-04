@@ -1,0 +1,2 @@
+# The fixture files and the scripts keep LF line ends on each OS.
+* text=auto eol=lf

@@ -301,6 +301,9 @@ proc da::ui::Render {} {
     da::tk::render_toolbar [dict create title "Dark Alley" sub "source $source_label" status $state] \
         $state [dict get $session theme]
     if {[da::ring::size $ring] == 0} {
+        # The nav has the names of the views before the first sample, and
+        # with no source (da#60).
+        da::tk::nav::render .app.body.nav $session {} [list "source $source_label" ""]
         if {$gap ne ""} {
             da::tk::timeline::render .app.tl {} {} 0 none "" "" [dict get $o interval]
             da::tk::states::show nosource $gap

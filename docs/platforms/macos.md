@@ -75,3 +75,14 @@ The output above is the last part of the output of `fields`.
 ## Bundle
 
 `tools/bundle.sh` makes the archives of macOS on a Mac (ticket 49). `dark-alley-VERSION-aarch64-macos-app.tar.gz` has `Dark Alley.app`, and `dark-alley-VERSION-aarch64-macos.tar.gz` has `dark-alley`, the CLI. With no source for macOS yet, the `.app` opens with a card that names the gap.
+
+## Open the app the first time
+
+The `.app` has an ad hoc signature and is not notarized yet (ztk#954). A copy that a browser downloads gets the quarantine mark, and the Finder then refuses to open it, with a dialog about a developer that it cannot verify. To open it:
+
+- Open the app one time, then click **Open Anyway** in **System Settings**, **Privacy & Security**.
+- Or remove the quarantine mark in Terminal:
+
+```sh
+xattr -d com.apple.quarantine "Dark Alley.app"
+```

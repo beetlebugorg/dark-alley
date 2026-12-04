@@ -49,7 +49,7 @@ ztk --headless --scale 1 --exit-after-frames 3 --screenshot procs.png main.tcl -
 
 ## What works today
 
-With ztcl 1.0.0-beta.8, Linux has each view and the Linux tab from `/proc` and `/sys`. Disk space, NVIDIA, the state of a systemd unit, and a signal to a real process wait on new APIs of ztcl. macOS and Windows have the fake source and traces until `ztcl::sysinfo` reads them. Each missing number shows a dash and the reason, and `dark-alley fields` lists them. Section 11 of [the spec](docs/dev/spec.md) gives the gaps and their issues:
+With ztcl 1.0.0-beta.8, Linux has each view and the Linux tab from `/proc` and `/sys`. Disk space, NVIDIA, the state of a systemd unit, and a signal to a real process wait on new APIs of ztcl. macOS and Windows have the fake source and traces until `ztcl::sysinfo` reads them. Each missing number shows a dash and the reason, and `dark-alley fields` lists them. The macOS app of a release is not notarized yet: [macOS](docs/platforms/macos.md#open-the-app-the-first-time) says how to open it the first time. Section 11 of [the spec](docs/dev/spec.md) gives the gaps and their issues:
 
 | Gap | Issue | What it adds |
 |---|---|---|

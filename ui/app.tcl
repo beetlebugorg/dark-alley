@@ -36,6 +36,8 @@ namespace eval da::ui {
     variable lost ""
     # The reason when no source reads this machine (a gap of section 11).
     variable gap ""
+    # {NAME PART} of --select and --part until a sample has the process.
+    variable pending_select ""
     variable pending 0
     variable os linux
     variable hint_timer ""
@@ -191,7 +193,10 @@ proc da::ui::start {argv} {
     } else {
         da::sampler::start $sampler
     }
-    if {[dict get $o select] ne ""} { SelectByName [dict get $o select] [dict get $o part] }
+    if {[dict get $o select] ne ""} {
+        variable pending_select [list [dict get $o select] [dict get $o part]]
+        SelectPending
+    }
     if {[dict get $o behind] > 0} {
         set session [da::model::session::step $session [expr {-[dict get $o behind]}] [da::ring::size $ring]]
     }
@@ -201,22 +206,35 @@ proc da::ui::start {argv} {
     if {[dict get $o test] ne ""} { uplevel #0 [list source [dict get $o test]] }
 }
 
+# Applies --select and --part when a sample has the process. A live run
+# starts with an empty ring, so each sample tries again until one has it
+# (da#64).
+proc da::ui::SelectPending {} {
+    variable pending_select
+    if {$pending_select eq ""} return
+    if {[SelectByName {*}$pending_select]} { set pending_select "" }
+}
+
 # Selects the first process with a name, and opens it with a part.
+# Returns 1 when a sample has the process, else 0.
 proc da::ui::SelectByName {name part} {
     variable ring
     variable session
-    if {[da::ring::size $ring] == 0} return
+    if {[da::ring::size $ring] == 0} { return 0 }
     lassign [da::ring::at $ring 0] r rates
     foreach row [da::model::procs::rows $r $rates] {
         if {[dict get $row name] eq $name} {
-            set session [da::model::session::select $session procs [dict get $row key]]
+            foreach v {procs overview} {
+                set session [da::model::session::select $session $v [dict get $row key]]
+            }
             set session [da::model::session::drill $session [dict create kind proc key [dict get $row key] label $name]]
             if {$part ne ""} {
                 set session [da::model::session::drill $session [dict create kind part name $part]]
             }
-            return
+            return 1
         }
     }
+    return 0
 }
 
 # da::ui::on_record record
@@ -243,6 +261,7 @@ proc da::ui::Take {record} {
     set prev $record
     da::ring::push $ring $record $rates $visible
     set session [da::model::session::on_sample $session [da::ring::size $ring]]
+    SelectPending
 }
 
 # da::ui::redraw

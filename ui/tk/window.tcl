@@ -35,6 +35,14 @@ proc da::tk::w {cmd path classes args} {
     return $path
 }
 
+# da::tk::palette_key
+#
+# Returns the text of the key of the palette: ⌘K on macOS, where
+# Command-K opens it, and Ctrl K on the other OS (da#58).
+proc da::tk::palette_key {} {
+    return [expr {[da::ui::host_os] eq "macos" ? "⌘K" : "Ctrl K"}]
+}
+
 # da::tk::L path classes text ?option value ...?
 #
 # Makes a label with classes, anchored at the west.
@@ -118,13 +126,14 @@ proc da::tk::build_window {} {
     L .app.bar.t.sub {mono muted} ""
     L .app.bar.status {pill live} "● Live"
     w frame .app.bar.g1 grow
-    w button .app.bar.search search -text "Jump to a process, view, group, or command…        Ctrl K" \
+    set pk [palette_key]
+    w button .app.bar.search search -text "Jump to a process, view, group, or command…        $pk" \
         -command {da::tk::palette::open} -anchor w
     w frame .app.bar.g2 grow
     w button .app.bar.pause icon -text "‖  Pause" -command {da::ui::intent pause}
     w button .app.bar.theme icon -text "Auto" -command {da::ui::intent theme}
     ztk::tooltip .app.bar.status "The state of the source: live, paused, or lost."
-    ztk::tooltip .app.bar.search "The palette: a fuzzy find over processes, views, groups, and commands (Ctrl K)."
+    ztk::tooltip .app.bar.search "The palette: a fuzzy find over processes, views, groups, and commands ($pk)."
     ztk::tooltip .app.bar.pause "Pause the view. The sampler runs on and the samples go into the ring (P)."
 
     da::tk::tiles::build .app.sum

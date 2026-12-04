@@ -23,11 +23,11 @@ On Linux, the source `procfs` reads the numbers of the machine from `/proc` and 
 | systemd units: CPU and memory of a running unit | `/sys/fs/cgroup/system.slice/UNIT/` | none | `os_extra.linux.units` | yes |
 | systemd units: the state of each unit | D-Bus `org.freedesktop.systemd1` `ListUnits` | none for a read | `units.state` | no (G5) |
 | Temperatures, fans | `/sys/class/hwmon/*/temp*_input`, `fan*_input`, `/sys/class/thermal/` | none | `sensors` | yes |
-| Battery | `/sys/class/power_supply/` | none | `power.battery` | yes |
+| Battery | `/sys/class/power_supply/`, the first supply of the type `Battery` that is not of the scope `Device` (a mouse or a pad) | none | `power.battery` | yes |
 | CPU package energy (RAPL) | `/sys/class/powercap/intel-rapl:*/energy_uj` | root since Linux 5.10. A udev rule can give a group read access. | `power.energy` | with the rule |
 | AMD GPU: busy, memory, temperature, power | `/sys/class/drm/card*/device/gpu_busy_percent`, `mem_info_vram_used`, hwmon | none | `gpus` | yes |
 | Intel and AMD GPU per process | DRM fdinfo: `/proc/PID/fdinfo/FD`, keys `drm-engine-*` | same user, or root | `gpus.ID.procs` | yes, own processes |
-| NVIDIA GPU | NVML (`libnvidia-ml.so.1`) | none | `gpus.nvidia` | no (G4) |
+| NVIDIA GPU | NVML (`libnvidia-ml.so.1`) | none | `gpus.nvidia` | the card and its name, with the reason in `reason`. The numbers need G4. |
 | Signal, renice | `kill(2)`, `setpriority(2)` | own processes, or root for others | none | no (G6) |
 
 The kernel counts CPU time in clock ticks. The source uses a `CLK_TCK` of 100, so one tick is 10,000,000 ns. It uses a page size of 4096 bytes, as on x86-64 and on most arm64 kernels.
@@ -61,7 +61,7 @@ Missing, and why:
   power.battery    no battery in /sys/class/power_supply
   power.energy     no RAPL counter in /sys/class/powercap
   power            no battery and no RAPL counter in /sys/class
-  gpus             no AMD or Intel card in /sys/class/drm
+  gpus             no card in /sys/class/drm
   units.state      the state of a unit needs D-Bus: ztcl#1417 (G5)
 ```
 

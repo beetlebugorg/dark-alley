@@ -99,7 +99,14 @@ test hwmon-4.3 {the source gives the cards, and skips a connector folder} -body 
     list [dict keys $g] [dict get $g card0 busy_pct] [dict exists $g card0 procs]
 } -cleanup {
     da::source::procfs::close $h
-} -result {{card0 card1} 37 0}
+} -result {{card0 card1 card2} 37 0}
+
+test hwmon-4.5 {an NVIDIA card is in the list with its name and the reason, and no number} -body {
+    set h [da::source::procfs::open [list -root $fixture -gpu 1]]
+    dict get [da::source::procfs::sample $h] gpus card2
+} -cleanup {
+    da::source::procfs::close $h
+} -result {name {nvidia 0x1234} vendor nvidia reason {NVML needs ztcl#1416 (G4)}}
 
 test hwmon-4.4 {energy_uj with no read right gives the reason and no error} -constraints rapl -body {
     # A read of energy_uj fails as for a user with no udev rule.

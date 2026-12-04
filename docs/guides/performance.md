@@ -22,7 +22,15 @@ The sample of the `procfs` source, on a Linux VM with 4 vCPUs (an Intel Xeon at 
 | Own CPU of the GUI, at an interval of 1 s | | 6 to 7% | 1% |
 | RSS of the GUI | | 130 to 176 MiB | 150 MiB |
 
-At 2,080 processes the app does not meet the budget yet. The numbers are of that machine only, and `tools/perf.sh` measures them. Most of the memory is the values of ztcl: a value costs about 105 bytes, and the `procfs` source alone holds 100 to 120 MiB at 2,000 processes. The ring adds about 50 MiB, more than the cap of 16 MiB, because the cap counts the bytes of the text and a value costs more.
+On a desktop with an Intel i7-6700K (4 cores, 8 threads) and 47 GiB of memory, with ztcl 1.0.0-beta.8 and 2,452 processes, `tools/perf.sh` measured:
+
+| Item | `tools/perf.sh` | `tools/perf.sh --sample` | Budget |
+|---|---|---|---|
+| Median time of one sample | 78.2 ms (p90 119.8 ms, max 250.3 ms) | 63.2 ms (p90 111.5 ms) | 10 ms |
+| Own CPU, at an interval of 1 s | 10.3% | | 1% |
+| RSS | 383 MiB | | 150 MiB |
+
+The app does not meet the budget yet on either machine. `tools/perf.sh` measures the numbers. Most of the memory is the values of ztcl: a value costs about 105 bytes, and the `procfs` source alone holds 100 to 120 MiB at 2,000 processes. The ring adds about 50 MiB, more than the cap of 16 MiB, because the cap counts the bytes of the text and a value costs more.
 
 The `procfs` source keeps the cost down in three ways:
 

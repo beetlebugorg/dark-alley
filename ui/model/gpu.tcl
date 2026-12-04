@@ -50,7 +50,9 @@ proc da::model::gpu::gpus {r rates} {
             power_mw POWER da::units::power
         } {
             lassign [da::model::cell [da::model::get $g $k] $fmt $r gpus.$id.$k] v why
-            if {$why eq "no value in this sample"} {
+            if {$v eq "-" && [dict exists $g reason]} {
+                set why [dict get $g reason]
+            } elseif {$why eq "no value in this sample"} {
                 set why "[da::model::get $g vendor] gives no [string tolower $cap] through this source"
             }
             lappend stats [dict create caption $cap value $v reason $why]

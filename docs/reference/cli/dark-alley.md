@@ -61,7 +61,7 @@ The first line has the host, the OS, the kernel, the uptime, and the load averag
 A line that the source cannot read shows a dash and the reason:
 
 ```text
-GPU   -  no AMD or Intel card in /sys/class/drm
+GPU   -  no card in /sys/class/drm
 Temp  -  no hwmon chip or thermal zone in /sys/class
 ```
 

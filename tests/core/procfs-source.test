@@ -227,6 +227,17 @@ test source-4.3 {a tree with no /sys gives reasons and no error} -constraints te
     file delete -force [file dirname $root]
 } -result {{} {cpu.freq fs gpus gpus.nvidia os_extra.cgroups os_extra.units power power.battery power.energy sensors} 0 0 0}
 
+test source-4.4 {a battery of the scope Device is not the battery of the system} -constraints tempdir -body {
+    set root [fixture_copy]
+    file delete -force [file join $root sys class power_supply BAT0]
+    set h [da::source::procfs::open [list -root $root]]
+    set r [da::source::procfs::sample $h]
+    list [dict exists $r power battery] [dict get $r missing power.battery]
+} -cleanup {
+    da::source::procfs::close $h
+    file delete -force [file dirname $root]
+} -result {0 {no battery in /sys/class/power_supply}}
+
 # --- the real /proc -------------------------------------------------------------
 
 test source-5.1 {a record of the real /proc passes the checks, twice} -constraints realProc -body {

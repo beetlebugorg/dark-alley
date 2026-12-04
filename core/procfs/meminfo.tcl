@@ -8,6 +8,7 @@
 # item 8). The file gives kB, and the record keeps bytes. The used memory
 # is the total less the available memory. A kernel older than 3.14 has no
 # MemAvailable, so the free memory, the buffers, and the cache stand for it.
+# The cache is the buff/cache of `free`: Buffers, Cached, and SReclaimable.
 
 namespace eval da::procfs::meminfo {
     namespace export parse
@@ -34,7 +35,7 @@ proc da::procfs::meminfo::parse {text} {
     }
     set swap [Get $kv SwapTotal]
     return [dict create total $total used [expr {max(0, $total - $avail)}] \
-        avail $avail cached [Get $kv Cached] \
+        avail $avail cached [expr {[Get $kv Buffers] + [Get $kv Cached] + [Get $kv SReclaimable]}] \
         swap_total $swap swap_used [expr {max(0, $swap - [Get $kv SwapFree])}]]
 }
 

@@ -297,10 +297,15 @@ proc da::source::procfs::Discover {mvar} {
         dict set m missing sensors "no hwmon chip or thermal zone in /sys/class"
     }
 
-    # The battery: the first supply of the type Battery.
+    # The battery: the first supply of the type Battery that powers the
+    # system. A supply of the scope Device is the battery of a mouse or a
+    # pad, so the source skips it.
     dict set m battery ""
     foreach dir [Dirs $P/sys/class/power_supply/*] {
-        if {[Try $dir/type] eq "Battery"} { dict set m battery $dir; break }
+        if {[Try $dir/type] eq "Battery" && [Try $dir/scope] ne "Device"} {
+            dict set m battery $dir
+            break
+        }
     }
     if {[dict get $m battery] eq ""} {
         dict set m missing power.battery "no battery in /sys/class/power_supply"
@@ -332,7 +337,8 @@ proc da::source::procfs::Discover {mvar} {
         dict set m missing power "no battery and no RAPL counter in /sys/class"
     }
 
-    # The cards of /sys/class/drm. An NVIDIA card needs NVML.
+    # The cards of /sys/class/drm. An NVIDIA card is in the list with its
+    # name and the reason, because its numbers need NVML.
     set cards {}
     foreach dir [Dirs $P/sys/class/drm/card*] {
         if {![regexp {^card[0-9]+$} [file tail $dir]]} continue
@@ -342,13 +348,12 @@ proc da::source::procfs::Discover {mvar} {
             set t [Try $dev/$f]
             if {$t ne ""} { dict set static $f $t }
         }
-        if {[dict exists $static vendor] && [dict get $static vendor] eq "0x10de"} continue
         set hw [lindex [Dirs $dev/hwmon/hwmon*] 0]
         lappend cards [list [file tail $dir] $dev $static $hw]
     }
     dict set m cards $cards
     if {![llength $cards]} {
-        dict set m missing gpus "no AMD or Intel card in /sys/class/drm"
+        dict set m missing gpus "no card in /sys/class/drm"
     }
 
     # PSI and the cgroup v2 tree.
@@ -619,6 +624,15 @@ proc da::source::procfs::Gpus {h mvar procs} {
             }
         }
         set g [da::procfs::drm::card $device $hwmon]
+        if {[dict get $g vendor] eq "nvidia"} {
+            # The driver of NVIDIA gives no busy, memory, or fdinfo in
+            # /sys: each number needs NVML.
+            dict unset g pdev
+            variable always
+            dict set g reason [dict get $always gpus.nvidia]
+            dict set out $id $g
+            continue
+        }
         if {[dict get $m gpu] && [dict exists $g pdev]} {
             set all [dict get $m gpu_procs]
             set pdev [dict get $g pdev]

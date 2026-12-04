@@ -21,12 +21,12 @@ A record is one sample of a source: a Tcl dict with the fields below. `core/reco
 | `host` | `name`, `kernel`, `cores`, `model`, `user` | text. `user` is the user of the app, for the filter `user:me`. |
 | `uptime` | | s since the boot |
 | `cpu` | `total`, `cores`, `kinds`, `freq`, `load` | ns for the counters, MHz for `freq`, and the load average as numbers |
-| `mem` | `total`, `used`, `avail`, `cached`, `swap_total`, `swap_used`, `compressed` | bytes |
+| `mem` | `total`, `used`, `avail`, `cached`, `swap_total`, `swap_used`, `compressed` | bytes. On Linux `cached` is the buff/cache of `free`: `Buffers`, `Cached`, and `SReclaimable`. |
 | `procs` | `cols`, `rows` | a table, below |
 | `disks` | for each disk: `read_b`, `write_b`, `read_ops`, `write_ops`, `busy_ns` | bytes, operations, ns |
 | `fs` | for each mount: `size`, `free`, `type`, `dev` | bytes |
 | `net` | for each interface: `rx_b`, `tx_b`, `rx_pk`, `tx_pk` | bytes, packets |
-| `gpus` | for each GPU: `name`, `vendor`, `busy_pct`, `mem_used`, `mem_total`, `temp_mc`, `power_mw`, `engines`, `procs` | %, bytes, mC, mW |
+| `gpus` | for each GPU: `name`, `vendor`, `busy_pct`, `mem_used`, `mem_total`, `temp_mc`, `power_mw`, `engines`, `procs`, and `reason` for a card with no number | %, bytes, mC, mW |
 | `sensors` | for each sensor: `kind` (`temp`, `fan`, or `power`), `value`, `unit`, `label` | mC for a temperature, rpm for a fan, mW for a power |
 | `power` | `battery {pct state power_mw}`, `energy {NAME {uj max_uj}}` | %, mW, µJ |
 | `os_extra` | `linux {psi cgroups units}`, `macos {thermal}`, or `windows {services}` | see below |

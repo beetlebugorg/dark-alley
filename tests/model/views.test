@@ -34,4 +34,11 @@ test views-4.3 {get gives the empty string for a missing path} -body {
     list [da::model::get $r host name] [da::model::get $r no such path]
 } -result {QUAY {}}
 
+test views-5.1 {an NVIDIA card with no number gives the reason of the card under each dash} -body {
+    set r [dict create t 0 os linux gpus [dict create card1 \
+        [dict create name {nvidia 0x1234} vendor nvidia reason {NVML needs ztcl#1416 (G4)}]]]
+    set g [lindex [da::model::gpu::gpus $r [dict create gpus {}]] 0]
+    lsort -unique [lmap s [dict get $g stats] { list [dict get $s value] [dict get $s reason] }]
+} -result {{- {NVML needs ztcl#1416 (G4)}}}
+
 cleanupTests

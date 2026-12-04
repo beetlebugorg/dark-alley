@@ -94,7 +94,11 @@ test procfs-3.8 {model reads the model name of cpuinfo} -body {
 
 test procfs-4.1 {meminfo gives bytes, and used is the total less the available} -body {
     da::procfs::meminfo::parse [fixture proc/meminfo]
-} -result {total 16777216000 used 8388608000 avail 8388608000 cached 3145728000 swap_total 4194304000 swap_used 1048576000}
+} -result {total 16777216000 used 8388608000 avail 8388608000 cached 3932160000 swap_total 4194304000 swap_used 1048576000}
+
+test procfs-4.2 {the cache is Buffers, Cached, and SReclaimable, as buff/cache of free} -body {
+    dict get [da::procfs::meminfo::parse "MemTotal: 100 kB\nBuffers: 1 kB\nCached: 2 kB\nSReclaimable: 4 kB\n"] cached
+} -result 7168
 
 test procfs-4.2 {meminfo of an old kernel counts free, buffers, and cache as available} -body {
     dict get [da::procfs::meminfo::parse "MemTotal: 100 kB\nMemFree: 10 kB\nBuffers: 5 kB\nCached: 20 kB\n"] avail

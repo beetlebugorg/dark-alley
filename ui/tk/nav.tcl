@@ -8,6 +8,11 @@
 # One item for each view. The OS tab has the name of the OS of the source.
 # The selected view has the class `selected`. The foot has the source,
 # the interval, and the size of the ring.
+#
+# The count of a view with no count stays in the row with the class
+# `empty` and no text. A `flex forget` and a `flex` again put the count
+# at the end of the row, and a `flex` before the first style pass puts
+# it first (ztk#944, da#56).
 
 namespace eval da::tk::nav {
     variable glyphs {overview ◆ procs ≡ cpu □ memory ■ disks ◫ network → gpu ▲ sensors ◌ os ◇}
@@ -25,7 +30,7 @@ proc da::tk::nav::build {path} {
         da::tk::L $n.g navglyph [dict get $glyphs $v]
         da::tk::L $n.n navname $v
         da::tk::w frame $n.grow grow
-        da::tk::L $n.c count ""
+        da::tk::L $n.c {count empty} ""
         da::tk::L $n.k key $k
         da::tk::clickable $n [list da::ui::intent view $v]
         incr k
@@ -49,9 +54,10 @@ proc da::tk::nav::render {path session counts foot} {
         $n.n configure -text $title
         if {[dict exists $counts $v]} {
             $n.c configure -text [dict get $counts $v]
-            flex $n.c
+            ztk::class $n.c remove empty
         } else {
-            flex forget $n.c
+            $n.c configure -text ""
+            ztk::class $n.c add empty
         }
         ztk::tooltip $n "$title ($k)"
         if {$v eq $view} {

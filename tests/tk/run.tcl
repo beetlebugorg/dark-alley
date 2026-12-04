@@ -62,6 +62,14 @@ proc da::tktest::run {} {
     focus -force .
     update
 
+    # Each row of the nav keeps the order of its children, with a count
+    # or with none (da#56).
+    set order {}
+    foreach v [da::model::session::views] {
+        lappend order [lmap w [flex slaves .app.body.nav.$v] {string range [file extension $w] 1 end}]
+    }
+    check "each row of the nav is glyph, name, grow, count, key" [lsort -unique $order] {{g n grow c k}}
+
     # The keys 1 to 9 select the views.
     key 3
     check "key 3 shows the CPU view" [view] cpu

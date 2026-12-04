@@ -188,6 +188,7 @@ Frame.navitem.selected > Label.navname { color: var(--accent); font-weight: bold
 Label.navglyph { font-family: "JetBrains Mono"; font-size: 12px; color: var(--muted); min-width: 16px; }
 Label.navname { font-size: 12px; }
 Label.count { font-family: "JetBrains Mono"; font-size: 10px; color: var(--muted); background-color: var(--track); border-radius: 7px; padding: 0 6px; }
+Label.count.empty { padding: 0; background-color: transparent; }
 Frame.navfoot { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-width: 1px 0 0 0; border-color: var(--border); }
 Frame.nav > .grow { flex: 1; }
 

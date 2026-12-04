@@ -7,36 +7,31 @@ title    {Dark Alley}
 url      https://beetlebug.org/dark-alley/
 style    beetlebug
 repo     https://github.com/beetlebugorg/dark-alley
+assets   {docs/images images}
 pages {
-    Start {
-        docs/README.md
-        docs/api-map.md
-        docs/install.md
-        docs/try.md
-    }
-    Tutorial {
-        docs/tutorial/01-record.md
-        docs/tutorial/02-rates.md
-        docs/tutorial/03-cli.md
-        docs/tutorial/04-os-tab.md
-    }
-    Guides {
-        docs/guides/sources.md
-        docs/guides/sandbox.md
-        docs/guides/safety.md
-        docs/guides/performance.md
-    }
-    Platforms {
-        docs/platforms/linux.md
-        docs/platforms/macos.md
-        docs/platforms/windows.md
-    }
-    Reference {
-        docs/reference/cli/dark-alley.md
-        docs/reference/cli/fields.md
-        docs/reference/cli/signal.md
-        docs/reference/record.md
-        docs/reference/files.md
-    }
+    group Start
+    docs/README.md
+    docs/api-map.md
+    docs/install.md
+    docs/try.md
+    group Tutorial
+    docs/tutorial/01-record.md
+    docs/tutorial/02-rates.md
+    docs/tutorial/03-cli.md
+    docs/tutorial/04-os-tab.md
+    group Guides
+    docs/guides/sources.md
+    docs/guides/sandbox.md
+    docs/guides/safety.md
+    docs/guides/performance.md
+    group Platforms
+    docs/platforms/linux.md
+    docs/platforms/macos.md
+    docs/platforms/windows.md
+    group Reference
+    docs/reference/cli/dark-alley.md
+    docs/reference/cli/fields.md
+    docs/reference/cli/signal.md
+    docs/reference/record.md
+    docs/reference/files.md
 }
-allow    {file channels}

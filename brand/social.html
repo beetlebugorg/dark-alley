@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- The social picture of the site (brand/social.png, the og:image of each
+     page through the key image of site.fm). Make it again from a folder
+     with this file and two crops of build/shots/linux-network-dark.png
+     (tools/shots.tcl, 2560 x 1600): card.png is the box 1374,122 to
+     1822,262 (the Network card), and chart.png is the box 420,435 to
+     2510,572 (the graph of in and out). Then:
+       chromium --headless=new --hide-scrollbars --force-device-scale-factor=2 \
+         --window-size=1200,630 --virtual-time-budget=4000 \
+         --screenshot=social.png social.html
+     A link card can show only a square from the middle, so the name, the
+     lines, and the card stay inside the middle 630 x 630.
+     SPDX-License-Identifier: MIT -->
+<html><head><meta charset="utf-8"><title>Dark Alley social picture</title><style>
+@font-face{font-family:Inter;font-weight:400;src:url("https://beetlebug.org/ztcl/assets/fonts/Inter-Regular.ttf")}
+@font-face{font-family:Inter;font-weight:700;src:url("https://beetlebug.org/ztcl/assets/fonts/Inter-Bold.ttf")}
+@font-face{font-family:Plex;src:url("https://beetlebug.org/ztcl/assets/fonts/IBMPlexMono-Regular-Latin1.woff2")}
+html,body{margin:0;width:1200px;height:630px;position:relative;background:#1a1915;color:#efe9dc;font-family:Inter,sans-serif;overflow:hidden}
+.c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:10px}
+.brand{position:absolute;top:40px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:10px;font-size:24px;font-weight:700;color:#5c574d}
+.badge{background:#1f3a6e;color:#f8f4ea;font-family:Plex,monospace;font-size:21px;padding:3px 10px;border-radius:4px;margin-left:4px}
+h1{line-height:1;margin:0;font-weight:700;letter-spacing:-.04em}
+.rule{width:120px;height:5px;background:#1f3a6e;margin:28px 0 26px}
+.tag{font-size:40px;font-weight:700;line-height:1.15;letter-spacing:-.01em;max-width:560px;text-wrap:balance}
+.sub{font-size:24px;line-height:1.4;color:#5c574d;margin-top:14px;max-width:540px;text-wrap:balance}
+.url{position:absolute;bottom:38px;left:0;right:0;text-align:center;font-family:Plex,monospace;font-size:22px;color:#5c574d}
+.edge{position:absolute;left:0;right:0;bottom:0;height:10px;background:#1f3a6e}
+.mark{margin-bottom:14px}
+
+.brand{color:#b8ae9a} .brand svg{stroke:#b8ae9a}
+.c{justify-content:flex-start;padding-top:84px}
+.tag{max-width:none} .url{color:#b8ae9a;bottom:auto;top:218px;font-size:20px}
+.chart{position:absolute;left:0;right:0;bottom:0;height:150px;background:url(chart.png) center 0/1700px 122px no-repeat;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 80%,transparent)} .card{position:absolute;left:50%;top:282px;width:538px;height:168px;margin-left:-269px;background:url(card.png) 0 0/538px 168px no-repeat}
+.edge{background:#7fd1b9}
+</style></head><body>
+<div class="brand chk"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#5c574d" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 6.5 8.5 3.5M21 6.5l2.5-3"/><circle cx="16" cy="9" r="4"/><path d="M16 13c-5.5 0-8.5 4-8.5 8.5S11 29 16 29s8.5-3 8.5-7.5S21.5 13 16 13Z"/><path d="M16 13v16"/><path d="M7.5 18 4 16.5M7.6 23.5 4 25M24.5 18l3.5-1.5M24.4 23.5 28 25"/></svg>beetlebug</div>
+<div class="c"><div style="display:flex;align-items:center;gap:22px" class="chk"><svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 1024 1024">
+  <!-- The mark of Dark Alley: an alley in perspective, two walls and a lit doorway. SPDX-License-Identifier: MIT -->
+  <g fill="#7fd1b9">
+    <!-- The left wall and the right wall, toward the vanishing point. -->
+    <path d="M96 96 L416 344 L416 696 L96 928 Z"/>
+    <path d="M928 96 L608 344 L608 696 L928 928 Z"/>
+    <!-- The back wall, with the doorway as a hole: the background is the light. -->
+    <path fill-rule="evenodd" fill-opacity="0.55" d="M432 344 H592 V696 H432 Z M476 696 V476 A36 36 0 0 1 548 476 V696 Z"/>
+    <!-- The light of the doorway on the ground. -->
+    <path fill-opacity="0.2" d="M476 712 H548 L648 928 H376 Z"/>
+  </g>
+</svg>
+<h1 style="font-size:80px">Dark Alley</h1></div>
+<div class="tag chk" style="margin-top:14px;font-size:30px">A system monitor in the style of top.</div></div>
+<div class="card"></div><div class="chart"></div>
+<div class="url chk">beetlebug.org/dark-alley</div></body></html>

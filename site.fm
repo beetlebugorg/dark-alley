@@ -7,7 +7,8 @@ title    {Dark Alley}
 url      https://beetlebug.org/dark-alley/
 style    beetlebug
 repo     https://github.com/beetlebugorg/dark-alley
-assets   {docs/images images}
+assets   {docs/images images brand/social.png brand}
+image    brand/social.png
 pages {
     group Start
     docs/README.md

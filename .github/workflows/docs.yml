@@ -32,7 +32,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ZTCL_VERSION: "1.0.0-beta.8"
+  ZTCL_VERSION: "1.0.0-beta.11"
   ZTK_VERSION: "1.0.0-beta.8"
   # The branch or tag of Flight Manual. It is a ztcl project, and
   # `ztcl build` makes its program in build/. Pin a tag when it has one.

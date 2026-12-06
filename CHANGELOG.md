@@ -2,6 +2,7 @@
 
 ## 0.1.0 (unreleased)
 
+- **The docs site uses the shared sizes of the beetlebug sites:** the copy of the site kit in `docs/style/` gets the size properties, and `docs/style/site.css` uses them for the side margin, the width of the text, the body text, and the headings. A click from another beetlebug site moves nothing. The colors and the fonts stay.
 - **The repo front and the folder READMEs (issue #1):** AGENTS.md, WRITING.md, PROCESS.md, CONTRIBUTING.md, DISCUSSIONS.md, SECURITY.md, CHANGELOG.md, the discussion forms, `.github/ISSUE_TEMPLATE/config.yml`, a README in each top folder, and the source mark `brand/mark.svg`.
 - **The project and the start (issue #2):** `ztcl.project` as one app with the allow list of the CLI and the GUI until ztcl#1373 closes, and `main.tcl`, which starts the GUI when Tk is present and the CLI otherwise.
 - **The core:** the record format and its JSON form, the units, rates from two records with no clock, the ring of 600 samples under a cap of 16 MiB, the process tree, the filter query, traces of JSON lines, actions behind `--actions`, and the sampler thread with a memory limit of 32 MiB.

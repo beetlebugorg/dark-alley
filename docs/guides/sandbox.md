@@ -6,7 +6,7 @@ A ztcl script gets no host access by default. A capability turns on one kind of 
 
 `ztcl.project` has:
 
-```text
+```text title="ztcl.project"
 allow    {file channels thread event clock}
 ```
 

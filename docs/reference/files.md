@@ -21,8 +21,8 @@ Each folder of Dark Alley has one purpose and a `README.md` that states it. Each
 | `main.tcl` | The start: the GUI when Tk is present, else the CLI. It sources the files of `core/` in the order of their needs. |
 | `ztcl.project` | The project: the name `dark-alley`, the version, the folders of the app, the allow list, and the folder of the tests. |
 | `site.fm` | The site file of Flight Manual. |
-| `README.md`, `LICENSE`, `AGENTS.md`, `WRITING.md`, `PROCESS.md`, `CONTRIBUTING.md`, `DISCUSSIONS.md`, `SECURITY.md`, `CHANGELOG.md` | The repo front. |
-| `.github/` | The workflows `ci.yml`, `docs.yml`, and `release.yml`, the discussion forms, and the issue config. |
+| `README.md`, `LICENSE`, `AGENTS.md`, `WRITING.md`, `PROCESS.md`, `CONTRIBUTING.md`, `ISSUES.md`, `SECURITY.md`, `CHANGELOG.md` | The repo front. |
+| `.github/` | The workflows `ci.yml`, `docs.yml`, and `release.yml`, the issue forms, and the issue config. |
 
 ## core/
 

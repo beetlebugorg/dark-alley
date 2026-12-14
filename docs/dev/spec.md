@@ -336,7 +336,7 @@ Flight Manual with the style `beetlebug` and `site.fm`, as ztk-cards.
 
 ## 8. Repo front, CI, and release
 
-- The files of Flight Manual `templates/repo`, as ztk-cards: README, LICENSE, AGENTS.md, WRITING.md, PROCESS.md, CONTRIBUTING.md, DISCUSSIONS.md, SECURITY.md, CHANGELOG.md, the discussion forms, `.github/ISSUE_TEMPLATE/config.yml`, `.gitignore`.
+- The files of Flight Manual `templates/repo`, as ztk-cards: README, LICENSE, AGENTS.md, WRITING.md, PROCESS.md, CONTRIBUTING.md, ISSUES.md, SECURITY.md, CHANGELOG.md, the issue forms, `.github/ISSUE_TEMPLATE/config.yml`, `.gitignore`.
 - Repo settings: rebase merge only, delete the branch at merge, no wiki, homepage `https://beetlebug.org/dark-alley/`.
 - `ci.yml` "CI": Linux x86-64, Linux arm64, macOS arm64, Windows x86-64. Steps: get the ztcl and ztk releases with the SHA256SUMS check, `ztcl build`, `tools/test.sh`, `tools/help.sh`, the doc examples, the Tk UI tests, `dark-alley --once --json` on the runner. Linux adds `tools/perf.sh`.
 - `docs.yml` "Docs", jobs `build` and `deploy`: shots, the wasm build for `try.md`, `tools/apimap.tcl`, `flight-manual build -strict`.

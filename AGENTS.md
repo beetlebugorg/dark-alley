@@ -2,7 +2,7 @@
 
 Dark Alley is a system monitor sample app of ztk, in the style of `top`. One Tcl code base gives a GUI and a command line program, and each file shows one API of ztk or ztcl. The program is `dark-alley`. The approved design is [docs/dev/spec.md](docs/dev/spec.md). Read the section of your ticket before you change code.
 
-Read [WRITING.md](WRITING.md) before you write comments, commits, or PRs. Read [PROCESS.md](PROCESS.md) for the work model. An agent that reports a bug or asks for a feature in a GitHub Discussion follows [DISCUSSIONS.md](DISCUSSIONS.md).
+Read [WRITING.md](WRITING.md) before you write comments, commits, or PRs. Read [PROCESS.md](PROCESS.md) for the work model. An agent that reports a bug or asks for a feature opens an issue with a form and follows [ISSUES.md](ISSUES.md).
 
 ## Commands
 

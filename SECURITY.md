@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Report a security problem in private, with [a new security advisory](https://github.com/beetlebugorg/dark-alley/security/advisories/new). Do not use a Discussion, an issue, or a pull request for it. Give the commit of Dark Alley, the versions of ztcl and ztk, the OS, the GUI or the CLI, the source, and the steps.
+Report a security problem in private, with [a new security advisory](https://github.com/beetlebugorg/dark-alley/security/advisories/new). Do not use an issue or a pull request for it. Give the commit of Dark Alley, the versions of ztcl and ztk, the OS, the GUI or the CLI, the source, and the steps.
 
 The project answers in the advisory. It gives no dates.
 

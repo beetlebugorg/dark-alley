@@ -107,6 +107,8 @@ jobs:
           path: _site
 
   deploy:
+    # A run of a branch, such as the check of the lander, publishes nothing.
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
